@@ -1,0 +1,196 @@
+{
+  "fps": 30,
+  "width": 720,
+  "height": 1280,
+  "totalDuration": 26.997,
+  "voice": "en-US-AndrewMultilingualNeural",
+  "scenes": [
+    {
+      "id": "scene1",
+      "text": "This guy faked twelve car crashes in one year, and got paid every single time!",
+      "start": 0.12,
+      "end": 3.908,
+      "duration": 3.788,
+      "cues": [
+        {
+          "text": "This guy faked",
+          "highlight": "faked",
+          "zh": "这哥们一年内",
+          "start": 0.12,
+          "end": 1.181
+        },
+        {
+          "text": "12 CAR CRASHES",
+          "highlight": "12 CAR CRASHES",
+          "zh": "故意制造12起车祸",
+          "start": 1.181,
+          "end": 2.469
+        },
+        {
+          "text": "and got PAID!",
+          "highlight": "PAID!",
+          "zh": "每次都赚得盆满钵满！",
+          "start": 2.469,
+          "end": 3.908
+        }
+      ]
+    },
+    {
+      "id": "scene2",
+      "text": "His trick was simple: slam the brakes in traffic, grab his neck, and scream whiplash!",
+      "start": 3.988,
+      "end": 8.246,
+      "duration": 4.257,
+      "cues": [
+        {
+          "text": "His trick?",
+          "highlight": "trick?",
+          "zh": "他的套路很简单：",
+          "start": 3.988,
+          "end": 4.925
+        },
+        {
+          "text": "SLAM the brakes",
+          "highlight": "SLAM",
+          "zh": "车流中猛踩急刹",
+          "start": 4.925,
+          "end": 6.202
+        },
+        {
+          "text": "grab his neck,",
+          "highlight": "neck,",
+          "zh": "捂着脖子装惨",
+          "start": 6.202,
+          "end": 7.224
+        },
+        {
+          "text": "scream WHIPLASH!",
+          "highlight": "WHIPLASH!",
+          "zh": "大喊脖子撞伤了！",
+          "start": 7.224,
+          "end": 8.246
+        }
+      ]
+    },
+    {
+      "id": "scene3",
+      "text": "Insurance companies hated court, so they just wired him fifty grand to shut up!",
+      "start": 8.326,
+      "end": 11.79,
+      "duration": 3.465,
+      "cues": [
+        {
+          "text": "Insurers hated court",
+          "highlight": "court",
+          "zh": "保险公司嫌打官司麻烦",
+          "start": 8.326,
+          "end": 9.573
+        },
+        {
+          "text": "wired him $50K",
+          "highlight": "$50K",
+          "zh": "直接打款五万美元",
+          "start": 9.573,
+          "end": 10.751
+        },
+        {
+          "text": "just to shut up!",
+          "highlight": "shut up!",
+          "zh": "花钱买清净！",
+          "start": 10.751,
+          "end": 11.79
+        }
+      ]
+    },
+    {
+      "id": "scene4",
+      "text": "By crash number twelve, he bought a neon-green supercar and felt untouchable!",
+      "start": 11.87,
+      "end": 15.71,
+      "duration": 3.84,
+      "cues": [
+        {
+          "text": "By crash #12,",
+          "highlight": "#12,",
+          "zh": "碰瓷到第12次时，",
+          "start": 11.87,
+          "end": 12.946
+        },
+        {
+          "text": "a NEON SUPERCAR",
+          "highlight": "NEON SUPERCAR",
+          "zh": "他提了辆荧光绿超跑",
+          "start": 12.946,
+          "end": 14.405
+        },
+        {
+          "text": "felt untouchable!",
+          "highlight": "untouchable!",
+          "zh": "觉得自己天下无敌！",
+          "start": 14.405,
+          "end": 15.71
+        }
+      ]
+    },
+    {
+      "id": "scene5",
+      "text": "Until crash number thirteen, when he brake-checked an unmarked police SUV with a 4K dashcam!",
+      "start": 15.79,
+      "end": 21.338,
+      "duration": 5.548,
+      "cues": [
+        {
+          "text": "Until crash #13...",
+          "highlight": "#13...",
+          "zh": "直到第13次碰瓷……",
+          "start": 15.79,
+          "end": 17.233
+        },
+        {
+          "text": "an UNMARKED COP!",
+          "highlight": "UNMARKED COP!",
+          "zh": "竟逼停了便衣警车！",
+          "start": 17.233,
+          "end": 19.341
+        },
+        {
+          "text": "with a 4K DASHCAM!",
+          "highlight": "4K DASHCAM!",
+          "zh": "还自带4K行车记录仪！",
+          "start": 19.341,
+          "end": 21.338
+        }
+      ]
+    },
+    {
+      "id": "scene6",
+      "text": "Instead of fifty grand, the judge handed him five years in prison, all caught in 4K!",
+      "start": 21.418,
+      "end": 26.167,
+      "duration": 4.749,
+      "cues": [
+        {
+          "text": "Instead of $50K,",
+          "highlight": "$50K,",
+          "zh": "赔偿金一分没拿到，",
+          "start": 21.418,
+          "end": 22.843
+        },
+        {
+          "text": "5 YEARS IN PRISON",
+          "highlight": "5 YEARS",
+          "zh": "法官直接判他五年牢饭",
+          "start": 22.843,
+          "end": 24.647
+        },
+        {
+          "text": "all caught in 4K!",
+          "highlight": "4K!",
+          "zh": "全程4K高清铁证如山！",
+          "start": 24.647,
+          "end": 26.167
+        }
+      ]
+    }
+  ]
+}

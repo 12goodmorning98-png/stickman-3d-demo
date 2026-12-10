@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>3D Stickman Highway Scam — Real GLB Cars + Three.js PBR + HDR Bloom</title>
+  <style>
+    @font-face {
+      font-family: 'ArchivoBlack';
+      src: url('/fonts/ArchivoBlack.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'YaHeiBold';
+      src: url('/sysfonts/msyhbd.ttc') format('truetype');
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 720px; height: 1280px; overflow: hidden; background: #000; }
+    #wrap { position: relative; width: 720px; height: 1280px; }
+    #gl, #hud { position: absolute; top: 0; left: 0; width: 720px; height: 1280px; display: block; }
+    #hud { pointer-events: none; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/node_modules/three/build/three.module.js",
+      "three/addons/": "/node_modules/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="gl" width="720" height="1280"></canvas>
+  <canvas id="hud" width="720" height="1280"></canvas>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const W = 720, H = 1280;
+const glCanvas = document.getElementById('gl');
+const hudCanvas = document.getElementById('hud');
+const hudCtx = hudCanvas.getContext('2d');
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const easeOutBack = (t, s = 1.7) => { const u = clamp(t, 0, 1) - 1; return 1 + (s + 1) * u * u * u + s * u * u; };
+
+// === 1. WebGL2 Renderer + Studio PBR Reflections + Soft Shadows + HDR-Only Bloom ===
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 450);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.85;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H), 0.34, 0.38, 1.18);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+// === 2. Procedural High-Detail PBR Textures (Speckled Asphalt + Tire Tracks + Grass) ===
+function makeAsphaltTextures() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#252830'; ctx.fillRect(0, 0, 512, 512);
+  // Subtle wheel-track sheen strips
+  const tg = ctx.createLinearGradient(0, 0, 512, 0);
+  tg.addColorStop(0, 'rgba(0,0,0,0.18)'); tg.addColorStop(0.22, 'rgba(255,255,255,0.05)');
+  tg.addColorStop(0.5, 'rgba(0,0,0,0.12)'); tg.addColorStop(0.78, 'rgba(255,255,255,0.05)'); tg.addColorStop(1, 'rgba(0,0,0,0.18)');
+  ctx.fillStyle = tg; ctx.fillRect(0, 0, 512, 512);
+  // Aggregate asphalt pebbles
+  for (let i = 0; i < 16000; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512;
+    const v = 24 + Math.floor(Math.random() * 44);
+    ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+    ctx.fillRect(x, y, 2, 2);
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(2, 42);
+  map.anisotropy = 8; map.colorSpace = THREE.SRGBColorSpace;
+  return map;
+}
+
+function makeGrassTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#3d782e'; ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 14000; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512;
+    const g = 90 + Math.floor(Math.random() * 68);
+    ctx.fillStyle = `rgb(${Math.floor(g * 0.48)},${g},${Math.floor(g * 0.34)})`;
+    ctx.fillRect(x, y, 2, 4);
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(36, 36);
+  map.anisotropy = 8; map.colorSpace = THREE.SRGBColorSpace;
+  return map;
+}
+
+// === 3. Crisp 2D Cartoon Stickman Sprites ===
+function makeStickmanTexture({ shirt = '#f5d027', expr = 'smug', hair = '#5e3c24', prop = null, policeCap = false, tie = false, upperOnly = false }) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 768;
+  const ctx = c.getContext('2d'); ctx.clearRect(0, 0, 512, 768);
+  const cx = 256, headY = 232, headR = 118;
+
+  ctx.strokeStyle = '#111111'; ctx.lineWidth = 22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (!upperOnly) {
+    ctx.beginPath(); ctx.moveTo(cx - 34, 535); ctx.lineTo(cx - 52, 710); ctx.lineTo(cx - 88, 720); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 34, 535); ctx.lineTo(cx + 52, 710); ctx.lineTo(cx + 88, 720); ctx.stroke();
+  }
+  if (prop === 'paid') {
+    ctx.beginPath(); ctx.moveTo(cx - 64, 395); ctx.lineTo(cx - 145, 455); ctx.lineTo(cx - 115, 515); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 64, 395); ctx.lineTo(cx + 138, 340); ctx.lineTo(cx + 150, 265); ctx.stroke();
+  } else if (expr === 'pain') {
+    ctx.beginPath(); ctx.moveTo(cx - 60, 395); ctx.lineTo(cx - 148, 345); ctx.lineTo(cx - 102, 272); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 60, 395); ctx.lineTo(cx + 148, 345); ctx.lineTo(cx + 102, 272); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(cx - 62, 395); ctx.lineTo(cx - 134, 462); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 62, 395); ctx.lineTo(cx + 134, 462); ctx.stroke();
+  }
+
+  ctx.fillStyle = shirt; ctx.strokeStyle = '#111111'; ctx.lineWidth = 18;
+  ctx.beginPath(); ctx.roundRect(cx - 82, 342, 164, 212, 56); ctx.fill(); ctx.stroke();
+  if (tie) {
+    ctx.fillStyle = '#efefef'; ctx.beginPath(); ctx.moveTo(cx - 34, 345); ctx.lineTo(cx + 34, 345); ctx.lineTo(cx, 435); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#dc2424'; ctx.beginPath(); ctx.moveTo(cx - 10, 352); ctx.lineTo(cx + 10, 352); ctx.lineTo(cx + 15, 430); ctx.lineTo(cx, 458); ctx.lineTo(cx - 15, 430); ctx.closePath(); ctx.fill();
+  }
+
+  const hg = ctx.createRadialGradient(cx - 30, headY - 34, 12, cx, headY, headR * 1.1);
+  hg.addColorStop(0, '#f2f0ec'); hg.addColorStop(0.76, '#e6e2dc'); hg.addColorStop(1, '#cdc8d4');
+  ctx.fillStyle = hg; ctx.strokeStyle = '#111111'; ctx.lineWidth = 19;
+  ctx.beginPath(); ctx.ellipse(cx, headY, headR, headR * 0.94, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  if (policeCap) {
+    ctx.fillStyle = '#132645'; ctx.strokeStyle = '#0b0b0b'; ctx.lineWidth = 12;
+    ctx.beginPath(); ctx.moveTo(cx - 108, headY - 62); ctx.lineTo(cx - 128, headY - 140); ctx.quadraticCurveTo(cx, headY - 175, cx + 128, headY - 140); ctx.lineTo(cx + 108, headY - 62); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#0d1117'; ctx.beginPath(); ctx.ellipse(cx, headY - 58, 118, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e5b832'; ctx.beginPath(); ctx.arc(cx, headY - 105, 22, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.fillStyle = hair; ctx.strokeStyle = '#111111'; ctx.lineWidth = 12;
+    ctx.beginPath(); ctx.moveTo(cx - 92, headY - 64); ctx.quadraticCurveTo(cx - 42, headY - 156, cx + 14, headY - 122); ctx.quadraticCurveTo(cx + 68, headY - 150, cx + 98, headY - 60); ctx.quadraticCurveTo(cx + 20, headY - 94, cx - 92, headY - 64); ctx.fill(); ctx.stroke();
+  }
+
+  ctx.strokeStyle = '#111111'; ctx.fillStyle = '#111111'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (expr === 'smug') {
+    for (const ex of [cx - 42, cx + 42]) {
+      ctx.beginPath(); ctx.arc(ex, headY + 4, 17, 0, Math.PI); ctx.fill();
+      ctx.lineWidth = 13; ctx.beginPath(); ctx.moveTo(ex - 26, headY + 2); ctx.lineTo(ex + 26, headY + 2); ctx.stroke();
+    }
+    ctx.lineWidth = 12;
+    ctx.beginPath(); ctx.moveTo(cx - 66, headY - 34); ctx.quadraticCurveTo(cx - 42, headY - 52, cx - 18, headY - 34); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 18, headY - 32); ctx.lineTo(cx + 66, headY - 24); ctx.stroke();
+    ctx.fillStyle = '#f2f0ec'; ctx.lineWidth = 11;
+    ctx.beginPath(); ctx.moveTo(cx - 48, headY + 52); ctx.quadraticCurveTo(cx + 5, headY + 42, cx + 56, headY + 34); ctx.quadraticCurveTo(cx + 35, headY + 86, cx - 48, headY + 52); ctx.fill(); ctx.stroke();
+  } else if (expr === 'shock') {
+    for (const ex of [cx - 42, cx + 42]) {
+      ctx.fillStyle = '#f4f4f4'; ctx.lineWidth = 11; ctx.beginPath(); ctx.ellipse(ex, headY - 4, 24, 30, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#111111'; ctx.beginPath(); ctx.arc(ex, headY - 2, 8.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#5c1822'; ctx.lineWidth = 11; ctx.beginPath(); ctx.ellipse(cx, headY + 58, 28, 34, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#4fc6f5'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(cx + 88, headY - 55); ctx.quadraticCurveTo(cx + 112, headY - 12, cx + 88, headY + 2); ctx.quadraticCurveTo(cx + 64, headY - 12, cx + 88, headY - 55); ctx.fill(); ctx.stroke();
+  } else if (expr === 'pain') {
+    ctx.lineWidth = 15;
+    ctx.beginPath(); ctx.moveTo(cx - 68, headY - 24); ctx.lineTo(cx - 24, headY - 2); ctx.lineTo(cx - 68, headY + 20); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 68, headY - 24); ctx.lineTo(cx + 24, headY - 2); ctx.lineTo(cx + 68, headY + 20); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 50, headY + 58); ctx.quadraticCurveTo(cx - 22, headY + 36, cx, headY + 54); ctx.quadraticCurveTo(cx + 22, headY + 72, cx + 50, headY + 48); ctx.stroke();
+    ctx.fillStyle = '#4fc6f5'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(cx - 88, headY - 52); ctx.quadraticCurveTo(cx - 64, headY - 8, cx - 88, headY + 8); ctx.quadraticCurveTo(cx - 112, headY - 8, cx - 88, headY - 52); ctx.fill(); ctx.stroke();
+  } else if (expr === 'cop') {
+    ctx.fillStyle = '#0c111a'; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.roundRect(cx - 82, headY - 24, 72, 46, 12); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(cx + 10, headY - 24, 72, 46, 12); ctx.fill(); ctx.stroke();
+    ctx.fillRect(cx - 12, headY - 10, 24, 10);
+    ctx.strokeStyle = 'rgba(235,235,235,0.65)'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(cx - 62, headY - 16); ctx.lineTo(cx - 42, headY + 14); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 30, headY - 16); ctx.lineTo(cx + 50, headY + 14); ctx.stroke();
+    ctx.strokeStyle = '#111111'; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(cx - 38, headY + 54); ctx.lineTo(cx + 38, headY + 48); ctx.stroke();
+  }
+  if (prop === 'paid') {
+    ctx.save(); ctx.translate(cx + 142, 205); ctx.rotate(-0.14);
+    ctx.fillStyle = '#d91f26'; ctx.strokeStyle = '#ececec'; ctx.lineWidth = 12;
+    ctx.beginPath(); ctx.roundRect(-105, -52, 210, 104, 18); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f5f5f5'; ctx.font = '900 56px ArchivoBlack, Arial Black, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('PAID!', 0, 4); ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+}
+
+function createStickmanBillboard(opts, scale = 1.65) {
+  const mat = new THREE.MeshBasicMaterial({ map: makeStickmanTexture(opts), transparent: true, alphaTest: 0.12, side: THREE.DoubleSide });
+  return new THREE.Mesh(new THREE.PlaneGeometry(scale * (512 / 768), scale), mat);
+}
+
+// === 4. GLTF + Draco Real 3D Model Loaders & Custom Car Builders ===
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('/node_modules/three/examples/jsm/libs/draco/gltf/');
+const gltfLoader = new GLTFLoader();
+gltfLoader.setDRACOLoader(dracoLoader);
+
+const loadGLB = (url) => new Promise((res, rej) => gltfLoader.load(url, res, undefined, rej));
+
+function makeFerrariVariant(baseScene, { bodyColor, rimColor = 0xe5ecf5, driverOpts = null, policeStrobes = false, neonUnderglow = false }) {
+  const wrapper = new THREE.Group();
+  const car = baseScene.clone(true);
+
+  const bodyMat = new THREE.MeshPhysicalMaterial({
+    color: bodyColor, metalness: 0.90, roughness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.05
+  });
+  const rimMat = new THREE.MeshStandardMaterial({ color: rimColor, metalness: 0.92, roughness: 0.18 });
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x162436, metalness: 0.22, roughness: 0.04, transparent: true, opacity: 0.34, side: THREE.DoubleSide
+  });
+
+  const wheels = [];
+  let wheelFL = null, wheelRL = null;
+  car.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = true;
+    const n = (o.name || '').toLowerCase();
+    if (n === 'body' || n.includes('body')) o.material = bodyMat;
+    else if (n === 'glass' || n.includes('glass')) { o.material = glassMat; o.renderOrder = 2; }
+    else if (n.startsWith('rim_') || n === 'trim') o.material = rimMat;
+  });
+  for (const wn of ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr']) {
+    const w = car.getObjectByName(wn);
+    if (w) {
+      wheels.push(w);
+      if (wn === 'wheel_fl') wheelFL = w;
+      if (wn === 'wheel_rl') wheelRL = w;
+    }
+  }
+
+  // Ensure car faces +Z consistently!
+  if (wheelFL && wheelRL && wheelFL.position.z < wheelRL.position.z) {
+    car.rotation.y = Math.PI;
+  }
+  wrapper.add(car);
+
+  // Measure actual bounds after orientation
+  const box = new THREE.Box3().setFromObject(car);
+  const size = box.getSize(new THREE.Vector3());
+  const frontZ = box.max.z, rearZ = box.min.z, halfW = size.x * 0.5;
+
+  // Real HDR Bloom Headlights & Taillights snugly fitted to Ferrari lenses
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4d6, emissiveIntensity: 3.2 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0xff1e2d, emissive: 0xff1122, emissiveIntensity: 2.6 });
+  for (const sx of [-1, 1]) {
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), headMat);
+    hl.scale.set(1.2, 0.7, 0.6);
+    hl.position.set(sx * halfW * 0.68, 0.66, frontZ - 0.32);
+    wrapper.add(hl);
+    const tl = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.05, 14), tailMat);
+    tl.rotation.x = Math.PI / 2;
+    tl.position.set(sx * halfW * 0.68, 0.84, rearZ + 0.05);
+    wrapper.add(tl);
+  }
+
+  // Place 2D Cartoon Stickman Driver right inside the real Ferrari seat behind the curved windshield!
+  if (driverOpts) {
+    const driver = createStickmanBillboard({ ...driverOpts, upperOnly: true }, 0.78);
+    driver.position.set(0.32, 0.90, -0.02);
+    wrapper.add(driver);
+  }
+
+  // Optional Undercover Police Strobes (Roof Visor + Front Grille + Real PointLights!)
+  let redStrobe = null, blueStrobe = null, redLight = null, blueLight = null;
+  if (policeStrobes) {
+    const rMat = new THREE.MeshStandardMaterial({ color: 0xff1e2d, emissive: 0xff1122, emissiveIntensity: 0 });
+    const bMat = new THREE.MeshStandardMaterial({ color: 0x1e6bff, emissive: 0x1166ff, emissiveIntensity: 0 });
+    redStrobe = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.12), rMat);
+    redStrobe.position.set(-0.28, 1.24, 0.18);
+    blueStrobe = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.12), bMat);
+    blueStrobe.position.set(0.28, 1.24, 0.18);
+    const gR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.08), rMat); gR.position.set(-0.34, 0.44, frontZ - 0.04);
+    const gB = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.08), bMat); gB.position.set(0.34, 0.44, frontZ - 0.04);
+    wrapper.add(redStrobe, blueStrobe, gR, gB);
+    redLight = new THREE.PointLight(0xff1e2d, 0, 24); redLight.position.set(-1.1, 2.0, 2.2);
+    blueLight = new THREE.PointLight(0x1e77ff, 0, 24); blueLight.position.set(1.1, 2.0, 2.2);
+    wrapper.add(redLight, blueLight);
+  }
+
+  if (neonUnderglow) {
+    const ug = new THREE.PointLight(0x28ff44, 15, 9);
+    ug.position.set(0, 0.35, 0);
+    wrapper.add(ug);
+  }
+
+  return { group: wrapper, wheels, spinSign: wheelFL && wheelRL && wheelFL.position.z < wheelRL.position.z ? -1 : 1, tailMat, redStrobe, blueStrobe, redLight, blueLight };
+}
+
+function makePickupVariant(baseScene, { bodyColor = 0x151822, roofLightBar = true, driverOpts = null }) {
+  const wrapper = new THREE.Group();
+  const truck = baseScene.clone(true);
+
+  // Auto-normalize Kenney pickup truck to realistic 4.7m length sitting flush on y=0!
+  const rawBox = new THREE.Box3().setFromObject(truck);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  const maxHoriz = Math.max(rawSize.x, rawSize.z) || 1;
+  const sc = 4.75 / maxHoriz;
+  truck.scale.setScalar(sc);
+  if (rawSize.x > rawSize.z) truck.rotation.y = Math.PI / 2;
+  truck.updateMatrixWorld(true);
+  const normBox = new THREE.Box3().setFromObject(truck);
+  truck.position.y -= normBox.min.y;
+  truck.position.x -= (normBox.min.x + normBox.max.x) * 0.5;
+  truck.position.z -= (normBox.min.z + normBox.max.z) * 0.5;
+
+  const paintMat = new THREE.MeshPhysicalMaterial({ color: bodyColor, metalness: 0.78, roughness: 0.22, clearcoat: 0.85, clearcoatRoughness: 0.12 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x152538, metalness: 0.25, roughness: 0.06, transparent: true, opacity: 0.42 });
+
+  truck.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = true;
+    const matName = (o.material?.name || '').toLowerCase();
+    const meshName = (o.name || '').toLowerCase();
+    if (matName.includes('paint') || matName.includes('red') || matName.includes('body') || meshName.includes('body')) {
+      o.material = paintMat;
+    } else if (matName.includes('window') || matName.includes('glass')) {
+      o.material = glassMat;
+    }
+  });
+  wrapper.add(truck);
+
+  const finalBox = new THREE.Box3().setFromObject(truck);
+  const fSize = finalBox.getSize(new THREE.Vector3());
+
+  // Blazing White LED Roof Light Bar + Headlights (Signature @styxscales black pickup!)
+  if (roofLightBar) {
+    const bar = new THREE.Mesh(
+      new THREE.BoxGeometry(fSize.x * 0.64, 0.11, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdff6ff, emissiveIntensity: 3.6 })
+    );
+    bar.position.set(0, finalBox.max.y + 0.06, fSize.z * 0.12);
+    wrapper.add(bar);
+  }
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4d6, emissiveIntensity: 3.0 });
+  for (const sx of [-1, 1]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.10), headMat);
+    hl.position.set(sx * fSize.x * 0.34, fSize.y * 0.44, finalBox.max.z - 0.04);
+    wrapper.add(hl);
+  }
+  if (driverOpts) {
+    const driver = createStickmanBillboard({ ...driverOpts, upperOnly: true }, 0.85);
+    driver.position.set(0.30, fSize.y * 0.72, fSize.z * 0.10);
+    wrapper.add(driver);
+  }
+  return { group: wrapper, wheels: [] };
+}
+
+function normalizeStaticAsset(baseScene, targetHeight) {
+  const g = baseScene.clone(true);
+  const b0 = new THREE.Box3().setFromObject(g);
+  const s0 = b0.getSize(new THREE.Vector3());
+  const sc = targetHeight / (s0.y || 1);
+  g.scale.setScalar(sc);
+  g.updateMatrixWorld(true);
+  const b1 = new THREE.Box3().setFromObject(g);
+  g.position.y -= b1.min.y;
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+
+// === 5. Sky Dome & Lighting ===
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: {
+    topColor: { value: new THREE.Color(0x2e7de9) },
+    midColor: { value: new THREE.Color(0x88c5ff) },
+    botColor: { value: new THREE.Color(0xffe6ba) }
+  },
+  vertexShader: `varying vec3 vPos; void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform vec3 topColor, midColor, botColor; varying vec3 vPos;
+    void main() {
+      float h = normalize(vPos).y;
+      vec3 col = h > 0.0 ? mix(midColor, topColor, pow(clamp(h, 0.0, 1.0), 0.7)) : mix(midColor, botColor, clamp(-h * 3.0, 0.0, 1.0));
+      col = mix(botColor, col, smoothstep(-0.04, 0.26, h));
+      gl_FragColor = vec4(col, 1.0);
+    }`
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(260, 24, 16), skyMat));
+
+const ambLight = new THREE.HemisphereLight(0xdceeff, 0x3b4d34, 0.9);
+scene.add(ambLight);
+const sunLight = new THREE.DirectionalLight(0xfff1d6, 2.2);
+sunLight.position.set(22, 34, 18);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 2; sunLight.shadow.camera.far = 140;
+sunLight.shadow.camera.left = -35; sunLight.shadow.camera.right = 35;
+sunLight.shadow.camera.top = 35; sunLight.shadow.camera.bottom = -35;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+
+// === 6. Build All 6 Scenes After Loading Real GLB Assets! ===
+const [ferrariGltf, pickupGltf, houseAGltf, houseBGltf, houseCGltf, garageGltf, treesTallGltf, treesGltf] = await Promise.all([
+  loadGLB('/models/ferrari.glb'),
+  loadGLB('/models/pickup.glb'),
+  loadGLB('/models/house-a.glb'),
+  loadGLB('/models/house-b.glb'),
+  loadGLB('/models/house-c.glb'),
+  loadGLB('/models/garage.glb'),
+  loadGLB('/models/trees-tall.glb'),
+  loadGLB('/models/trees.glb')
+]);
+
+// --- SHARED HIGHWAY WORLD ---
+const highwayGroup = new THREE.Group();
+scene.add(highwayGroup);
+const asphaltTex = makeAsphaltTextures();
+const grassTex = makeGrassTexture();
+
+const grass = new THREE.Mesh(new THREE.PlaneGeometry(360, 360), new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.94 }));
+grass.rotation.x = -Math.PI / 2; grass.position.y = -0.04; grass.receiveShadow = true;
+highwayGroup.add(grass);
+
+const road = new THREE.Mesh(new THREE.PlaneGeometry(14.8, 340), new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.62, metalness: 0.14 }));
+road.rotation.x = -Math.PI / 2; road.receiveShadow = true;
+highwayGroup.add(road);
+
+const roadDashes = new THREE.Group();
+highwayGroup.add(roadDashes);
+const whiteLineMat = new THREE.MeshBasicMaterial({ color: 0xe3e7ec });
+const yellowLineMat = new THREE.MeshBasicMaterial({ color: 0xe8b228 });
+for (const sx of [-6.8, 6.8]) {
+  const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 340), yellowLineMat);
+  edge.rotation.x = -Math.PI / 2; edge.position.set(sx, 0.02, 0);
+  highwayGroup.add(edge);
+}
+for (let z = -150; z <= 150; z += 7.5) {
+  for (const lx of [-2.35, 2.35]) {
+    const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.20, 3.6), whiteLineMat);
+    dash.rotation.x = -Math.PI / 2; dash.position.set(lx, 0.02, z);
+    roadDashes.add(dash);
+  }
+}
+
+// Metallic Silver Highway Guardrails + Real Kenney CC0 Trees & Suburban Houses!
+const sceneryBelt = new THREE.Group();
+highwayGroup.add(sceneryBelt);
+const railMat = new THREE.MeshStandardMaterial({ color: 0xbac3cf, metalness: 0.78, roughness: 0.28 });
+const lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x39404a, metalness: 0.65, roughness: 0.35 });
+const lampBulbMat = new THREE.MeshStandardMaterial({ color: 0xffddaa, emissive: 0xffb347, emissiveIntensity: 0 });
+for (const sx of [-7.7, 7.7]) {
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.36, 340), railMat);
+  rail.position.set(sx, 0.72, 0);
+  highwayGroup.add(rail);
+}
+
+const houseTemplates = [houseAGltf.scene, houseBGltf.scene, houseCGltf.scene];
+for (let z = -140; z <= 140; z += 14) {
+  for (const sx of [-1, 1]) {
+    const treeSrc = (Math.abs(z) + (sx > 0 ? 1 : 0)) % 2 === 0 ? treesTallGltf.scene : treesGltf.scene;
+    const tree = normalizeStaticAsset(treeSrc, 5.2 + (Math.abs(z) % 3) * 0.9);
+    tree.position.set(sx * (11.5 + (Math.abs(z) % 4)), 0, z);
+    tree.rotation.y = (z * 0.37) % (Math.PI * 2);
+    sceneryBelt.add(tree);
+
+    if (Math.abs(z) % 28 === 0) {
+      const hSrc = houseTemplates[(Math.abs(z) / 28 + (sx > 0 ? 1 : 0)) % houseTemplates.length];
+      const house = normalizeStaticAsset(hSrc, 6.2);
+      house.position.set(sx * 19.5, 0, z + 3);
+      house.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
+      sceneryBelt.add(house);
+    }
+    if (Math.abs(z) % 28 === 14) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 7.2, 6), lampPoleMat); pole.position.set(sx * 8.4, 3.6, z);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.12), lampPoleMat); arm.position.set(sx * 7.4, 7.1, z);
+      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.16, 0.35), lampBulbMat); bulb.position.set(sx * 6.5, 6.95, z);
+      sceneryBelt.add(pole, arm, bulb);
+    }
+  }
+}
+
+// REAL HIGH-POLY GLB HERO VEHICLES!
+const redSedan = makeFerrariVariant(ferrariGltf.scene, { bodyColor: 0xd9111a, rimColor: 0x22262e, driverOpts: { shirt: '#f5d027', expr: 'smug', hair: '#5e3c24' } });
+const tealHatch = makeFerrariVariant(ferrariGltf.scene, { bodyColor: 0x0ec99b, rimColor: 0xdce4ee, driverOpts: { shirt: '#3498db', expr: 'shock', hair: '#2c1e16' } });
+const blackPickup = makePickupVariant(pickupGltf.scene, { bodyColor: 0x161924, roofLightBar: true, driverOpts: { shirt: '#e67e22', expr: 'shock', hair: '#3b281c' } });
+const policeSuv = makeFerrariVariant(ferrariGltf.scene, { bodyColor: 0x0d1018, rimColor: 0x1c2028, policeStrobes: true, driverOpts: { shirt: '#1a2b4c', expr: 'cop', policeCap: true, tie: true } });
+highwayGroup.add(redSedan.group, tealHatch.group, blackPickup.group, policeSuv.group);
+
+// --- SCENE 2: FIRST-PERSON 3D CAR COCKPIT ---
+const cockpitGroup = new THREE.Group();
+scene.add(cockpitGroup);
+const dashMat = new THREE.MeshStandardMaterial({ color: 0x151820, roughness: 0.65, metalness: 0.32 });
+const dashBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.55, 0.8), dashMat); dashBase.position.set(0, -0.78, -1.25);
+const dialBlue = new THREE.Mesh(new THREE.RingGeometry(0.11, 0.145, 24), new THREE.MeshStandardMaterial({ color: 0x33ccff, emissive: 0x33ccff, emissiveIntensity: 2.0 })); dialBlue.position.set(-0.28, -0.45, -0.84);
+const dialRed = new THREE.Mesh(new THREE.RingGeometry(0.11, 0.145, 24), new THREE.MeshStandardMaterial({ color: 0xff3355, emissive: 0xff3355, emissiveIntensity: 2.0 })); dialRed.position.set(0.06, -0.45, -0.84);
+const infoScreen = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.28, 0.04), new THREE.MeshStandardMaterial({ color: 0x112b4a, emissive: 0x1f8fff, emissiveIntensity: 1.6 })); infoScreen.position.set(0.54, -0.44, -0.85);
+const steerGroup = new THREE.Group(); steerGroup.position.set(-0.12, -0.58, -0.76);
+steerGroup.add(new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.036, 12, 32), dashMat));
+const steerHub = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 16), dashMat); steerHub.rotation.x = Math.PI / 2;
+steerGroup.add(steerHub, new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.045, 0.03), dashMat));
+cockpitGroup.add(dashBase, dialBlue, dialRed, infoScreen, steerGroup);
+for (const sx of [-1, 1]) {
+  const ap = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.8, 0.14), dashMat); ap.position.set(sx * 0.92, 0.1, -0.95); ap.rotation.z = sx * 0.12;
+  cockpitGroup.add(ap);
+}
+
+// --- SCENE 4: NIGHT SUBURBAN DRIVEWAY + NEON-GREEN FERRARI SUPERCAR + REAL CC0 HOUSE/GARAGE ---
+const drivewayGroup = new THREE.Group();
+scene.add(drivewayGroup);
+const nightGrass = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshStandardMaterial({ map: grassTex, color: 0x5c8568, roughness: 0.92 }));
+nightGrass.rotation.x = -Math.PI / 2; nightGrass.receiveShadow = true;
+drivewayGroup.add(nightGrass);
+const concrete = new THREE.Mesh(new THREE.PlaneGeometry(11, 26), new THREE.MeshStandardMaterial({ map: asphaltTex, color: 0x9aa2ad, roughness: 0.65 }));
+concrete.rotation.x = -Math.PI / 2; concrete.position.y = 0.02; concrete.receiveShadow = true;
+drivewayGroup.add(concrete);
+
+// Real CC0 House + Garage + Trees framing the night driveway!
+const nHouse = normalizeStaticAsset(houseCGltf.scene, 7.6);
+nHouse.position.set(2.4, 0, -10.5);
+const nGarage = normalizeStaticAsset(garageGltf.scene, 4.4);
+nGarage.position.set(-4.2, 0, -9.8);
+const nTreeL = normalizeStaticAsset(treesTallGltf.scene, 6.2); nTreeL.position.set(-7.6, 0, -4.5);
+const nTreeR = normalizeStaticAsset(treesGltf.scene, 5.5); nTreeR.position.set(7.4, 0, -5.0);
+drivewayGroup.add(nHouse, nGarage, nTreeL, nTreeR);
+
+const porchLight = new THREE.PointLight(0xffb85c, 22, 30); porchLight.position.set(2.5, 5.2, -5.5);
+const heroFill = new THREE.PointLight(0xddeaff, 12, 18); heroFill.position.set(2.2, 3.2, 5.5);
+drivewayGroup.add(porchLight, heroFill);
+
+const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff2c2, emissive: 0xffcc55, emissiveIntensity: 2.4 });
+for (let i = -5; i <= 5; i++) {
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 10), bulbMat);
+  b.position.set(i * 1.4, 5.5 + Math.abs(i) * 0.12, -4.4);
+  drivewayGroup.add(b);
+}
+
+// REAL GLB NEON-GREEN SUPERCAR!
+const neonSuper = makeFerrariVariant(ferrariGltf.scene, { bodyColor: 0x26f53e, rimColor: 0x161920, neonUnderglow: true });
+neonSuper.group.position.set(-1.1, 0, 0.2);
+neonSuper.group.rotation.y = 0.48;
+drivewayGroup.add(neonSuper.group);
+
+const paidStickman = createStickmanBillboard({ shirt: '#f5d027', expr: 'smug', hair: '#5e3c24', prop: 'paid' }, 2.3);
+paidStickman.position.set(1.6, 1.15, 1.35);
+drivewayGroup.add(paidStickman);
+
+// --- SCENE 6: RAINY NIGHT POLICE CRUISER INTERIOR ---
+const cruiserGroup = new THREE.Group();
+scene.add(cruiserGroup);
+const interiorMat = new THREE.MeshStandardMaterial({ color: 0x121620, roughness: 0.82 });
+const seatBack = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.0, 0.4), interiorMat); seatBack.position.set(0, 1.0, -2.0);
+const ceiling = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.3, 5.0), interiorMat); ceiling.position.set(0, 2.8, 0);
+cruiserGroup.add(seatBack, ceiling);
+const barMat = new THREE.MeshStandardMaterial({ color: 0x2d3645, metalness: 0.82, roughness: 0.28 });
+for (const bx of [-1.25, -0.78, 0.78, 1.25]) {
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 2.8, 10), barMat); bar.position.set(bx, 1.2, 0.45); cruiserGroup.add(bar);
+}
+const crossBar = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.09, 0.08), barMat); crossBar.position.set(0, 0.42, 0.45); cruiserGroup.add(crossBar);
+const bustedStickman = createStickmanBillboard({ shirt: '#f5d027', expr: 'pain', hair: '#5e3c24' }, 2.25);
+bustedStickman.position.set(0, 1.15, -0.65); cruiserGroup.add(bustedStickman);
+const crRed = new THREE.PointLight(0xff1e2d, 16, 14); crRed.position.set(-1.8, 2.2, 1.8);
+const crBlue = new THREE.PointLight(0x1e77ff, 16, 14); crBlue.position.set(1.8, 2.2, 1.8);
+cruiserGroup.add(crRed, crBlue);
+const rainDrops = [];
+const rainMat = new THREE.MeshBasicMaterial({ color: 0x8cc8ff, transparent: true, opacity: 0.52 });
+for (let i = 0; i < 55; i++) {
+  const drop = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.22, 0.014), rainMat);
+  drop.userData = { x: (Math.random() - 0.5) * 3.8, y0: Math.random() * 4.5, z: 0.9 + Math.random() * 1.4, spd: 3.5 + Math.random() * 3.5 };
+  cruiserGroup.add(drop); rainDrops.push(drop);
+}
+
+// === 7. Bilingual HUD Overlay (English 50px + Chinese 46px) ===
+let TIMELINE = null;
+function drawHUD(t, sceneIdx, u) {
+  hudCtx.clearRect(0, 0, W, H);
+  if (!TIMELINE) return;
+  let activeCue = null;
+  for (const sc of TIMELINE.scenes) for (const c of sc.cues) if (t >= c.start && t <= c.end + 0.09) activeCue = c;
+
+  if (sceneIdx === 5 && u > 0.46) {
+    const sp = easeOutBack(smoothstep(0.46, 0.68, u), 1.8), sc = lerp(2.5, 1.0, sp);
+    hudCtx.save(); hudCtx.translate(W * 0.5, H * 0.145); hudCtx.rotate(-0.11); hudCtx.scale(sc, sc);
+    hudCtx.fillStyle = 'rgba(224, 30, 38, 0.94)'; hudCtx.strokeStyle = '#ffffff'; hudCtx.lineWidth = 8;
+    hudCtx.beginPath(); hudCtx.roundRect(-220, -56, 440, 112, 16); hudCtx.fill(); hudCtx.stroke();
+    hudCtx.fillStyle = '#ffffff'; hudCtx.font = '900 64px ArchivoBlack, Arial Black, sans-serif';
+    hudCtx.textAlign = 'center'; hudCtx.textBaseline = 'middle'; hudCtx.fillText('BUSTED!', 0, 4); hudCtx.restore();
+  }
+  if (sceneIdx === 4 && u > 0.35) {
+    hudCtx.save(); hudCtx.fillStyle = 'rgba(0,0,0,0.58)'; hudCtx.beginPath(); hudCtx.roundRect(34, 48, 224, 46, 10); hudCtx.fill();
+    if (Math.floor(t * 6) % 2 === 0) { hudCtx.fillStyle = '#ff2430'; hudCtx.beginPath(); hudCtx.arc(58, 71, 9, 0, Math.PI * 2); hudCtx.fill(); }
+    hudCtx.fillStyle = '#ffffff'; hudCtx.font = '900 22px ArchivoBlack, monospace';
+    hudCtx.textAlign = 'left'; hudCtx.textBaseline = 'middle'; hudCtx.fillText('REC  4K CAM', 78, 72); hudCtx.restore();
+  }
+  if (!activeCue) return;
+  const popScale = lerp(0.84, 1.0, easeOutBack(clamp((t - activeCue.start) / 0.11, 0, 1), 1.8));
+  const enSize = 50, zhSize = enSize - 4;
+  const enY = Math.round(H * 0.725), zhY = enY + Math.round(enSize * 1.26);
+
+  hudCtx.save();
+  hudCtx.font = `900 ${enSize}px ArchivoBlack, "Arial Black", sans-serif`;
+  hudCtx.textBaseline = 'middle'; hudCtx.lineJoin = 'round'; hudCtx.miterLimit = 2;
+  let segs = [{ str: activeCue.text, color: '#FFFFFF' }];
+  if (activeCue.highlight && activeCue.text.includes(activeCue.highlight)) {
+    const idx = activeCue.text.indexOf(activeCue.highlight);
+    segs = [
+      { str: activeCue.text.slice(0, idx), color: '#FFFFFF' },
+      { str: activeCue.highlight, color: '#FFE14D' },
+      { str: activeCue.text.slice(idx + activeCue.highlight.length), color: '#FFFFFF' }
+    ].filter((s) => s.str.length > 0);
+  }
+  const totalW = segs.reduce((a, s) => a + hudCtx.measureText(s.str).width, 0);
+  const fitX = totalW > W - 56 ? (W - 56) / totalW : 1;
+  hudCtx.translate(W * 0.5, enY); hudCtx.scale(fitX * popScale, popScale);
+  let x = -totalW * 0.5; hudCtx.textAlign = 'left';
+  for (const s of segs) {
+    hudCtx.strokeStyle = '#111116'; hudCtx.lineWidth = 12; hudCtx.strokeText(s.str, x, 0);
+    hudCtx.fillStyle = s.color; hudCtx.fillText(s.str, x, 0);
+    x += hudCtx.measureText(s.str).width;
+  }
+  hudCtx.restore();
+
+  if (activeCue.zh) {
+    hudCtx.save();
+    hudCtx.font = `900 ${zhSize}px YaHeiBold, "Microsoft YaHei", sans-serif`;
+    hudCtx.textAlign = 'center'; hudCtx.textBaseline = 'middle'; hudCtx.lineJoin = 'round';
+    const zhW = hudCtx.measureText(activeCue.zh).width;
+    const zhFit = zhW > W - 64 ? (W - 64) / zhW : 1;
+    hudCtx.translate(W * 0.5, zhY); hudCtx.scale(zhFit, 1);
+    hudCtx.strokeStyle = '#111116'; hudCtx.lineWidth = 10; hudCtx.strokeText(activeCue.zh, 0, 0);
+    hudCtx.fillStyle = '#FFFFFF'; hudCtx.fillText(activeCue.zh, 0, 0);
+    hudCtx.restore();
+  }
+}
+
+// === 8. Deterministic 30fps Animation Loop (Camera NEVER stops moving!) ===
+function spinWheels(car, dist) {
+  const s = car.spinSign || 1;
+  for (const w of car.wheels) w.rotation.x = dist * 2.5 * s;
+}
+window.setTimeline = (tl) => { TIMELINE = tl; };
+
+window.renderFrameAt = (t) => {
+  if (!TIMELINE) return;
+  const scenes = TIMELINE.scenes;
+  let scIdx = scenes.length - 1;
+  for (let i = 0; i < scenes.length; i++) { if (t < scenes[i].end + 0.08) { scIdx = i; break; } }
+  const sc = scenes[scIdx];
+  const u = clamp((t - sc.start) / Math.max(0.1, sc.duration), 0, 1);
+
+  highwayGroup.visible = false; cockpitGroup.visible = false; drivewayGroup.visible = false; cruiserGroup.visible = false;
+  redSedan.group.visible = false; tealHatch.group.visible = false; blackPickup.group.visible = false; policeSuv.group.visible = false;
+  policeSuv.redLight.intensity = 0; policeSuv.blueLight.intensity = 0;
+  policeSuv.redStrobe.material.emissiveIntensity = 0; policeSuv.blueStrobe.material.emissiveIntensity = 0;
+  lampBulbMat.emissiveIntensity = 0;
+
+  if (scIdx === 0) {
+    highwayGroup.visible = true; redSedan.group.visible = true; tealHatch.group.visible = true;
+    skyMat.uniforms.topColor.value.setHex(0x2a7ae8); skyMat.uniforms.midColor.value.setHex(0x88c7ff); skyMat.uniforms.botColor.value.setHex(0xfff0c8);
+    ambLight.intensity = 1.0; sunLight.intensity = 2.4; sunLight.color.setHex(0xfff3d9);
+    scene.environmentIntensity = 0.92; bloomPass.strength = 0.28;
+
+    sceneryBelt.position.z = (t * 22) % 28; roadDashes.position.z = (t * 22) % 7.5;
+    asphaltTex.offset.y = -(t * 22) / 8.1;
+    redSedan.group.position.set(0, 0, 0); redSedan.group.rotation.y = Math.sin(t * 2.5) * 0.03;
+    spinWheels(redSedan, t * 22);
+    tealHatch.group.position.set(4.5, 0, lerp(-18, 16, u)); spinWheels(tealHatch, t * 18);
+
+    camera.position.set(lerp(4.4, -2.5, u), lerp(1.7, 2.3, u), lerp(6.0, 5.0, u));
+    camera.lookAt(0, 0.85, 0.2);
+  } else if (scIdx === 1) {
+    highwayGroup.visible = true; cockpitGroup.visible = true; redSedan.group.visible = true; tealHatch.group.visible = true;
+    skyMat.uniforms.topColor.value.setHex(0x2e7de9); skyMat.uniforms.midColor.value.setHex(0x8bc6ff); skyMat.uniforms.botColor.value.setHex(0xffe9ba);
+    ambLight.intensity = 0.95; sunLight.intensity = 2.2; scene.environmentIntensity = 0.85; bloomPass.strength = 0.34;
+
+    const spd = lerp(24, 5, smoothstep(0.25, 0.72, u));
+    sceneryBelt.position.z = (t * spd) % 28; roadDashes.position.z = (t * spd) % 7.5;
+    asphaltTex.offset.y = -(t * spd) / 8.1;
+    const brakeGap = lerp(13.5, 5.2, smoothstep(0.15, 0.68, u));
+    redSedan.group.position.set(lerp(-0.4, 0.1, u), 0, -brakeGap);
+    redSedan.group.rotation.y = Math.PI + Math.sin(u * 8) * 0.04;
+    redSedan.tailMat.emissiveIntensity = u > 0.25 ? 4.2 : 1.8;
+    spinWheels(redSedan, t * spd);
+
+    tealHatch.group.position.set(4.5, 0, -brakeGap - 6); tealHatch.group.rotation.y = Math.PI - smoothstep(0.45, 0.85, u) * 0.28;
+    const vib = Math.sin(t * 45) * 0.02 + (u > 0.35 && u < 0.75 ? Math.sin(t * 70) * 0.04 : 0);
+    camera.position.set(vib, 1.55 + vib * 0.5, 0);
+    camera.lookAt(lerp(0, 0.8, smoothstep(0.5, 0.9, u)), 1.15, -14);
+    cockpitGroup.position.copy(camera.position); cockpitGroup.quaternion.copy(camera.quaternion);
+    steerGroup.rotation.z = smoothstep(0.45, 0.85, u) * -0.95;
+  } else if (scIdx === 2) {
+    // ICONIC PURPLE-ORANGE DUSK 3-CAR COLLISION WITH REAL FERRARI + TEAL COUPE + BLACK PICKUP!
+    highwayGroup.visible = true; redSedan.group.visible = true; tealHatch.group.visible = true; blackPickup.group.visible = true;
+    skyMat.uniforms.topColor.value.setHex(0x4f3296); skyMat.uniforms.midColor.value.setHex(0xd96e91); skyMat.uniforms.botColor.value.setHex(0xffbe70);
+    ambLight.intensity = 0.88; sunLight.intensity = 2.1; sunLight.color.setHex(0xffbc7a);
+    scene.environmentIntensity = 0.95; bloomPass.strength = 0.38;
+
+    const move = smoothstep(0, 0.75, u);
+    sceneryBelt.position.z = (t * 8) % 28; roadDashes.position.z = (t * 8) % 7.5;
+    asphaltTex.offset.y = -(t * 8) / 8.1;
+
+    redSedan.group.position.set(-2.2 + move * 0.45, 0, 2.2 - move * 0.7); redSedan.group.rotation.y = -0.38 + move * 0.14;
+    tealHatch.group.position.set(2.6 - move * 1.1, 0, -0.1 + move * 1.0); tealHatch.group.rotation.y = 0.50 - move * 0.18;
+    blackPickup.group.position.set(-0.6 + move * 0.25, 0, -4.6 + move * 2.0); blackPickup.group.rotation.y = 0.16;
+    spinWheels(redSedan, t * 6); spinWheels(tealHatch, t * 8);
+
+    const ang = lerp(-0.50, 0.38, u), rad = lerp(10.5, 8.2, u);
+    camera.position.set(Math.sin(ang) * rad, lerp(4.6, 3.3, u), Math.cos(ang) * rad);
+    camera.lookAt(0.1, 0.95, -0.3);
+  } else if (scIdx === 3) {
+    // NIGHT SUBURBAN DRIVEWAY + REAL GLB NEON-GREEN SUPERCAR + "PAID!" STICKMAN!
+    drivewayGroup.visible = true;
+    skyMat.uniforms.topColor.value.setHex(0x081026); skyMat.uniforms.midColor.value.setHex(0x162954); skyMat.uniforms.botColor.value.setHex(0x233863);
+    ambLight.intensity = 0.52; sunLight.intensity = 0.75; sunLight.color.setHex(0x9bc0ff);
+    scene.environmentIntensity = 0.72; bloomPass.strength = 0.36;
+
+    paidStickman.position.y = 1.15 + Math.abs(Math.sin(t * 7)) * 0.12;
+    const ang = lerp(-0.32, 0.38, u), rad = lerp(9.4, 7.6, u);
+    camera.position.set(Math.sin(ang) * rad + 0.2, lerp(1.8, 2.2, u), Math.cos(ang) * rad + 0.6);
+    camera.lookAt(0.15, 0.95, 0.3);
+    paidStickman.lookAt(camera.position.x, paidStickman.position.y, camera.position.z);
+  } else if (scIdx === 4) {
+    // NIGHT HIGHWAY #13 — STEALTH BLACK INTERCEPTOR ERUPTS WITH RED & BLUE STROBES!
+    highwayGroup.visible = true; redSedan.group.visible = true; policeSuv.group.visible = true;
+    skyMat.uniforms.topColor.value.setHex(0x060b1a); skyMat.uniforms.midColor.value.setHex(0x111f40); skyMat.uniforms.botColor.value.setHex(0x1f3054);
+    ambLight.intensity = 0.45; sunLight.intensity = 0.6; sunLight.color.setHex(0x88b4ff);
+    scene.environmentIntensity = 0.68; lampBulbMat.emissiveIntensity = 3.0; bloomPass.strength = 0.44;
+
+    const slow = lerp(16, 2, smoothstep(0.15, 0.55, u));
+    sceneryBelt.position.z = (t * slow) % 28; roadDashes.position.z = (t * slow) % 7.5;
+    asphaltTex.offset.y = -(t * slow) / 8.1;
+    redSedan.group.position.set(-1.3, 0, 4.4); redSedan.group.rotation.y = 0.18;
+    policeSuv.group.position.set(0.35, 0, lerp(-7.0, -1.0, smoothstep(0, 0.46, u))); policeSuv.group.rotation.y = -0.08;
+
+    if (u > 0.26) {
+      const flash = Math.floor(t * 14) % 2 === 0;
+      policeSuv.redStrobe.material.emissiveIntensity = flash ? 5.6 : 0.3;
+      policeSuv.blueStrobe.material.emissiveIntensity = !flash ? 5.6 : 0.3;
+      policeSuv.redLight.intensity = flash ? 38 : 0;
+      policeSuv.blueLight.intensity = !flash ? 38 : 0;
+    }
+
+    const ang = lerp(0.84, -0.32, smoothstep(0, 0.85, u)), rad = lerp(9.2, 6.4, u);
+    camera.position.set(Math.sin(ang) * rad, lerp(2.5, 1.75, u), Math.cos(ang) * rad + 0.4);
+    camera.lookAt(0.2, 0.95, -0.6);
+  } else {
+    cruiserGroup.visible = true;
+    skyMat.uniforms.topColor.value.setHex(0x040712); skyMat.uniforms.midColor.value.setHex(0x0b1529); skyMat.uniforms.botColor.value.setHex(0x162440);
+    ambLight.intensity = 0.52; sunLight.intensity = 0.25; scene.environmentIntensity = 0.35; bloomPass.strength = 0.28;
+    const flash = Math.floor(t * 10) % 2 === 0;
+    crRed.intensity = flash ? 22 : 4; crBlue.intensity = !flash ? 22 : 4;
+    bustedStickman.position.x = Math.sin(t * 28) * 0.035;
+    for (const d of rainDrops) { const ud = d.userData; d.position.set(ud.x, 3.2 - ((ud.y0 + t * ud.spd) % 4.5), ud.z); }
+    camera.position.set(Math.sin(t * 1.6) * 0.12, 1.30, lerp(3.45, 2.40, u));
+    camera.lookAt(0, 1.18, -0.65);
+  }
+
+  composer.render();
+  drawHUD(t, scIdx, u);
+};
+
+window.__READY__ = true;
+</script>
+</body>
+</html>

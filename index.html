@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D 火柴人短视频演播室 · Stickman 3D Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0f1117;
+      --card: #181c26;
+      --card-border: #2a3142;
+      --border: #2f374a;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #242b3b;
+      --secondary-foreground: #e2e8f0;
+      --link: #60a5fa;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <div class="max-w-5xl mx-auto p-3 sm:p-5 space-y-4">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--card-border)]">
+      <div>
+        <h1 class="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2">
+          <span>3D 火柴人短视频演播室</span>
+          <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">真 3D × B6 动感 Meme</span>
+        </h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          实时 3D 透视投影 · 球面表情映射 · 0.95x–2.26x 动感推拉运镜 · 支持 360° 拖拽旋转与一键录制
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnModeStory" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] transition">
+          剧情片播放
+        </button>
+        <button id="btnModeSandbox" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] transition">
+          3D 自由导演
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Studio Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-[minmax(0,360px)_1fr] gap-4 items-start">
+      <!-- 9:16 Portrait 3D Viewport -->
+      <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3 flex flex-col items-center gap-2.5">
+        <div class="relative w-full max-w-[330px] aspect-[9/16] rounded-lg overflow-hidden border border-[var(--border)] bg-black select-none">
+          <canvas id="stage" width="540" height="960" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div id="orbitHint" class="hidden absolute top-2 left-2 right-2 text-center pointer-events-none">
+            <span class="inline-block px-2.5 py-1 rounded-full text-xs font-medium bg-black/60 text-white backdrop-blur-sm">
+              按住画布拖拽 360° 旋转 3D 镜头 · 滚轮缩放
+            </span>
+          </div>
+          <div id="recBadge" class="hidden absolute top-2 right-2 px-2 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white animate-pulse">
+            ● REC
+          </div>
+        </div>
+
+        <!-- Transport Bar (Story Mode) -->
+        <div id="storyTransport" class="w-full max-w-[330px] space-y-2">
+          <div class="flex items-center gap-2">
+            <button id="btnPlay" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
+              ▶ 播放
+            </button>
+            <button id="btnSound" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+              🔊 音效开
+            </button>
+            <button id="btnRecord" class="ml-auto px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] hover:bg-[var(--secondary)] transition">
+              ⏺ 导出 WebM
+            </button>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-mono tabular-nums text-[var(--muted-foreground)]">
+            <span id="timeCur">00.0s</span>
+            <input id="scrubber" type="range" min="0" max="29.277" step="0.033" value="0" class="flex-1 accent-[var(--primary)]" />
+            <span id="timeTot">29.3s</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel: Style, Beats, Sandbox Controls -->
+      <div class="space-y-3 min-w-0">
+        <!-- Render Style Toggle -->
+        <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">渲染风格切换</h2>
+            <label class="flex items-center gap-1.5 text-xs cursor-pointer">
+              <input id="chkCaptions" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>显示字幕</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnStyle3D" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-left">
+              <div>真 3D 质感</div>
+              <div class="text-xs opacity-80 font-normal">Ricks Clips 立体光影</div>
+            </button>
+            <button id="btnStyleB6" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-left">
+              <div>B6 动感 Meme 风</div>
+              <div class="text-xs opacity-75 font-normal">烤妹儿粗线手绘水粉</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Story Beats Panel -->
+        <div id="panelStory" class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">6 幕分镜快速跳转（卖掉埃菲尔铁塔）</h2>
+          </div>
+          <div id="beatButtons" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Sandbox Director Panel -->
+        <div id="panelSandbox" class="hidden bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">3D 角色与镜头控制</h2>
+            <button id="btnResetOrbit" class="text-xs text-[var(--link)] hover:underline">重置视角</button>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-xs text-[var(--muted-foreground)]">主角选择</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-char="victor" class="char-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">维克多（红西装骗子）</button>
+              <button data-char="dealer" class="char-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">废铁老板（圆顶礼帽）</button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-xs text-[var(--muted-foreground)]">球面 Meme 表情</div>
+            <div id="exprButtons" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-xs text-[var(--muted-foreground)]">3D 骨架姿势</div>
+            <div id="poseButtons" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <label class="text-xs text-[var(--muted-foreground)] space-y-1 block">
+              <span>镜头水平角：<strong id="valYaw" class="text-[var(--foreground)] font-mono">0°</strong></span>
+              <input id="slYaw" type="range" min="-180" max="180" value="0" class="w-full accent-[var(--primary)]" />
+            </label>
+            <label class="text-xs text-[var(--muted-foreground)] space-y-1 block">
+              <span>镜头推拉：<strong id="valDist" class="text-[var(--foreground)] font-mono">320</strong></span>
+              <input id="slDist" type="range" min="185" max="540" value="320" class="w-full accent-[var(--primary)]" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Specs Card -->
+        <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3.5 text-xs text-[var(--muted-foreground)] space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">技术还原要点</div>
+          <p>• <strong class="text-[var(--foreground)]">真 3D 空间与视差</strong>：窗外 3D 埃菲尔铁塔、拱窗、天鹅绒窗帘、前台橡木桌与角色均在同一三维坐标系下实时透视投影。</p>
+          <p>• <strong class="text-[var(--foreground)]">球面映射表情</strong>：眼睑、眉峰、瞳孔、嘴巴和汗珠全部贴合在 3D 椭球头部表面，转头或拖拽旋转时自然透视变形。</p>
+          <p>• <strong class="text-[var(--foreground)]">B6 高频运镜节奏</strong>：内置 0.95x↔2.26x 急推拉、甩镜动态模糊、速度线与拍桌震屏，并配合成品级 MP4 离线渲染。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // === Math & Easing ===
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInOutCubic = (t) => { const u = clamp(t, 0, 1); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+  const easeOutBack = (t, s = 1.70158) => { const u = clamp(t, 0, 1) - 1; return 1 + (s + 1) * u * u * u + s * u * u; };
+
+  const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const mul3 = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len3 = (a) => Math.hypot(a[0], a[1], a[2]) || 1e-6;
+  const norm3 = (a) => { const l = len3(a); return [a[0] / l, a[1] / l, a[2] / l]; };
+  const rotY = (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; };
+  const rotX = (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; };
+  const rotZ = (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]; };
+
+  class Camera3D {
+    constructor(width, height, opts = {}) {
+      this.w = width; this.h = height;
+      this.pos = opts.pos || [0, 170, 440];
+      this.target = opts.target || [0, 150, 0];
+      this.fov = opts.fov || 46;
+      this.roll = opts.roll || 0;
+      this.forward = norm3(sub3(this.target, this.pos));
+      let right = norm3(cross3(this.forward, [0, 1, 0]));
+      let up = cross3(right, this.forward);
+      if (this.roll !== 0) {
+        const c = Math.cos(this.roll), s = Math.sin(this.roll);
+        const nr = add3(mul3(right, c), mul3(up, s));
+        const nu = add3(mul3(up, c), mul3(right, -s));
+        right = nr; up = nu;
+      }
+      this.right = right; this.up = up;
+      this.focal = (this.h * 0.5) / Math.tan((this.fov * Math.PI) / 360);
+    }
+    project(p) {
+      const d = sub3(p, this.pos);
+      const cz = dot3(d, this.forward);
+      if (cz < 12) return null;
+      const cx = dot3(d, this.right);
+      const cy = dot3(d, this.up);
+      const scale = this.focal / cz;
+      return { x: this.w * 0.5 + cx * scale, y: this.h * 0.5 - cy * scale, z: cz, scale };
+    }
+  }
+
+  function fillPoly3D(ctx, cam, pts3, fillStyle, strokeStyle = null, lineWidth = 1.5) {
+    const proj = [];
+    for (const p of pts3) { const q = cam.project(p); if (!q) return false; proj.push(q); }
+    ctx.beginPath();
+    ctx.moveTo(proj[0].x, proj[0].y);
+    for (let i = 1; i < proj.length; i++) ctx.lineTo(proj[i].x, proj[i].y);
+    ctx.closePath();
+    if (fillStyle) { ctx.fillStyle = fillStyle; ctx.fill(); }
+    if (strokeStyle) { ctx.strokeStyle = strokeStyle; ctx.lineWidth = lineWidth; ctx.lineJoin = 'round'; ctx.stroke(); }
+    return true;
+  }
+
+  function drawLimb3D(ctx, cam, pA, pB, radiusWorld, mode = '3d', baseColor = '#231815') {
+    const a = cam.project(pA), b = cam.project(pB);
+    if (!a || !b) return;
+    const width = Math.max(2, radiusWorld * a.scale) + Math.max(2, radiusWorld * b.scale);
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = baseColor;
+    ctx.lineWidth = mode === 'b6' ? width * 1.16 : width;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    if (mode === '3d') {
+      const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
+      const nx = (-dy / l) * (width * 0.18), ny = (dx / l) * (width * 0.18);
+      ctx.strokeStyle = 'rgba(138, 118, 112, 0.42)';
+      ctx.lineWidth = Math.max(1.2, width * 0.28);
+      ctx.beginPath(); ctx.moveTo(a.x + nx, a.y + ny); ctx.lineTo(b.x + nx, b.y + ny); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawSphere3D(ctx, cam, center, radiusWorld, fillColor, mode = '3d') {
+    const p = cam.project(center);
+    if (!p) return;
+    const r = Math.max(2, radiusWorld * p.scale);
+    ctx.save();
+    if (mode === '3d') {
+      const grad = ctx.createRadialGradient(p.x - r * 0.32, p.y - r * 0.34, r * 0.1, p.x, p.y, r);
+      grad.addColorStop(0, '#5A4A46'); grad.addColorStop(0.45, fillColor); grad.addColorStop(1, '#120B0A');
+      ctx.fillStyle = grad;
+    } else ctx.fillStyle = fillColor;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawEiffelTower3D(ctx, cam, tx, baseY, tz, height, mode) {
+    const halfW = (u) => height * (0.21 * Math.pow(1 - u, 2.35) + 0.016);
+    const levels = [0, 0.14, 0.26, 0.42, 0.55, 0.72, 0.88, 0.94, 1.0];
+    const cornerSigns = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const rings = levels.map((u) => {
+      const hw = halfW(u), y = baseY + u * height;
+      return cornerSigns.map(([sx, sz]) => [tx + sx * hw, y, tz + sz * hw]);
+    });
+    const bodyColor = mode === '3d' ? '#4C354E' : '#583E53';
+    const rimColor = '#F4B684';
+    ctx.save();
+    for (let i = 0; i < rings.length - 1; i++) {
+      const r0 = rings[i], r1 = rings[i + 1];
+      if (i >= 4) fillPoly3D(ctx, cam, [r0[3], r0[2], r1[2], r1[3]], 'rgba(72, 48, 74, 0.78)');
+      for (let c = 0; c < 4; c++) {
+        const a = cam.project(r0[c]), b = cam.project(r1[c]);
+        if (!a || !b) continue;
+        const isFront = c === 2 || c === 3;
+        const thickness = Math.max(1.2, (isFront ? 5.2 : 3.4) * (1 - levels[i] * 0.55) * a.scale * 1.4);
+        ctx.strokeStyle = isFront ? bodyColor : '#674B68';
+        ctx.lineWidth = thickness; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        if (c === 2) {
+          ctx.strokeStyle = rimColor; ctx.lineWidth = Math.max(0.8, thickness * 0.34);
+          ctx.beginPath(); ctx.moveTo(a.x + 1, a.y); ctx.lineTo(b.x + 1, b.y); ctx.stroke();
+        }
+      }
+      const f0L = cam.project(r0[3]), f0R = cam.project(r0[2]), f1L = cam.project(r1[3]), f1R = cam.project(r1[2]);
+      if (f0L && f0R && f1L && f1R) {
+        ctx.strokeStyle = bodyColor; ctx.lineWidth = Math.max(1, 2.2 * f0L.scale * 1.4);
+        ctx.beginPath();
+        if (i > 0) { ctx.moveTo(f0L.x, f0L.y); ctx.lineTo(f0R.x, f0R.y); }
+        if (i >= 1 && i <= 6) { ctx.moveTo(f0L.x, f0L.y); ctx.lineTo(f1R.x, f1R.y); ctx.moveTo(f0R.x, f0R.y); ctx.lineTo(f1L.x, f1L.y); }
+        ctx.stroke();
+      }
+    }
+    const pBL = cam.project([tx - halfW(0) * 0.78, baseY, tz + halfW(0)]);
+    const pBR = cam.project([tx + halfW(0) * 0.78, baseY, tz + halfW(0)]);
+    const pTop = cam.project([tx, baseY + height * 0.22, tz + halfW(0.22)]);
+    if (pBL && pBR && pTop) {
+      ctx.strokeStyle = bodyColor; ctx.lineWidth = Math.max(2, 5.5 * pTop.scale * 1.4);
+      ctx.beginPath(); ctx.moveTo(pBL.x, pBL.y); ctx.quadraticCurveTo(pTop.x, pTop.y - (pBL.y - pTop.y) * 0.32, pBR.x, pBR.y); ctx.stroke();
+    }
+    for (const deckU of [0.26, 0.55]) {
+      const hw = halfW(deckU) * 1.15, y0 = baseY + deckU * height - 4, y1 = baseY + deckU * height + 7;
+      fillPoly3D(ctx, cam, [[tx - hw, y0, tz + hw], [tx + hw, y0, tz + hw], [tx + hw, y1, tz + hw], [tx - hw, y1, tz + hw]], '#3F2B43', rimColor, 1);
+    }
+    const sA = cam.project([tx, baseY + height, tz]), sB = cam.project([tx, baseY + height * 1.11, tz]);
+    if (sA && sB) { ctx.strokeStyle = bodyColor; ctx.lineWidth = Math.max(1.2, 2.2 * sA.scale); ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function drawParisianRoom3D(ctx, cam, t, mode) {
+    const { w, h } = cam;
+    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.72);
+    sky.addColorStop(0, '#6B679E'); sky.addColorStop(0.35, '#C47C8B'); sky.addColorStop(0.68, '#F4A67C'); sky.addColorStop(1, '#FFE3B0');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+
+    const sunP = cam.project([185, 290, -1050]);
+    if (sunP) {
+      const sr = 95 * sunP.scale;
+      const sg = ctx.createRadialGradient(sunP.x, sunP.y, sr * 0.1, sunP.x, sunP.y, sr * 2.4);
+      sg.addColorStop(0, 'rgba(255,250,224,0.95)'); sg.addColorStop(0.35, 'rgba(255,214,148,0.55)'); sg.addColorStop(1, 'rgba(255,178,120,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sunP.x, sunP.y, sr * 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const [cx, cy, cz, rx, ry] of [[-210 + Math.sin(t * 0.15) * 24, 340, -960, 125, 34], [130 + Math.cos(t * 0.12) * 18, 365, -990, 110, 28]]) {
+      const cp = cam.project([cx, cy, cz]);
+      if (cp) { ctx.fillStyle = 'rgba(255,233,206,0.62)'; ctx.beginPath(); ctx.ellipse(cp.x, cp.y, rx * cp.scale, ry * cp.scale, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
+    drawEiffelTower3D(ctx, cam, 18, 42, -790, 395, mode);
+
+    const wallZ = -230, sideX = 340, ceilY = 430, winL = -112, winR = 112, winBot = 82, winArchBase = 265, winArchR = 112;
+    const fGrad = ctx.createLinearGradient(0, h * 0.55, 0, h);
+    fGrad.addColorStop(0, '#9E6444'); fGrad.addColorStop(0.55, '#864E34'); fGrad.addColorStop(1, '#5D3321');
+    fillPoly3D(ctx, cam, [[-sideX, 0, wallZ], [sideX, 0, wallZ], [sideX, 0, 480], [-sideX, 0, 480]], fGrad);
+
+    ctx.save(); ctx.strokeStyle = 'rgba(58,28,16,0.3)'; ctx.lineWidth = 1.2;
+    for (let px = -300; px <= 300; px += 46) { const a = cam.project([px, 0, wallZ]), b = cam.project([px, 0, 320]); if (a && b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } }
+    fillPoly3D(ctx, cam, [[winL + 10, 0.5, wallZ + 8], [winR - 10, 0.5, wallZ + 8], [winR + 65, 0.5, 120], [winL - 35, 0.5, 120]], 'rgba(255,222,162,0.22)');
+    ctx.restore();
+
+    const wallColor = mode === '3d' ? '#E4C2A2' : '#E7C8AA';
+    const wallEdge = mode === 'b6' ? '#4C332B' : 'rgba(72,46,36,0.35)';
+    fillPoly3D(ctx, cam, [[-sideX, 0, wallZ], [winL, 0, wallZ], [winL, ceilY, wallZ], [-sideX, ceilY, wallZ]], wallColor);
+    fillPoly3D(ctx, cam, [[winR, 0, wallZ], [sideX, 0, wallZ], [sideX, ceilY, wallZ], [winR, ceilY, wallZ]], '#D9B391');
+    fillPoly3D(ctx, cam, [[winL - 2, 0, wallZ], [winR + 2, 0, wallZ], [winR + 2, winBot, wallZ], [winL - 2, winBot, wallZ]], '#DBB695');
+    const archPts = [[winL - 2, ceilY, wallZ], [winR + 2, ceilY, wallZ], [winR + 2, winArchBase, wallZ]];
+    for (let i = 0; i <= 16; i++) { const ang = (i / 16) * Math.PI; archPts.push([Math.cos(ang) * winArchR, winArchBase + Math.sin(ang) * winArchR, wallZ]); }
+    archPts.push([winL - 2, winArchBase, wallZ]);
+    fillPoly3D(ctx, cam, archPts, '#DFBA99');
+    fillPoly3D(ctx, cam, [[-sideX, 0, wallZ + 1], [sideX, 0, wallZ + 1], [sideX, 74, wallZ + 1], [-sideX, 74, wallZ + 1]], '#B98766', wallEdge, 1.5);
+    fillPoly3D(ctx, cam, [[-sideX, 0, wallZ], [-sideX, 0, 320], [-sideX, ceilY, 320], [-sideX, ceilY, wallZ]], '#C99E7F', wallEdge, 1.3);
+    fillPoly3D(ctx, cam, [[sideX, 0, wallZ], [sideX, 0, 320], [sideX, ceilY, 320], [sideX, ceilY, wallZ]], '#BA8F70', wallEdge, 1.3);
+
+    // Framed Painting
+    fillPoly3D(ctx, cam, [[-265, 165, wallZ + 3], [-155, 165, wallZ + 3], [-155, 290, wallZ + 3], [-265, 290, wallZ + 3]], '#B57B3A', '#3B231A', 2);
+    fillPoly3D(ctx, cam, [[-255, 175, wallZ + 4], [-165, 175, wallZ + 4], [-165, 280, wallZ + 4], [-255, 280, wallZ + 4]], '#4F6C7A');
+
+    // Window Iron Frame & Curtains
+    ctx.save(); ctx.strokeStyle = '#382420'; ctx.lineWidth = mode === 'b6' ? 4.2 : 3.2;
+    const wBL = cam.project([winL, winBot, wallZ + 2]), wBR = cam.project([winR, winBot, wallZ + 2]);
+    if (wBL && wBR) {
+      ctx.beginPath(); ctx.moveTo(wBL.x, wBL.y);
+      for (let i = 0; i <= 18; i++) { const ang = Math.PI - (i / 18) * Math.PI; const p = cam.project([Math.cos(ang) * winArchR, winArchBase + Math.sin(ang) * winArchR, wallZ + 2]); if (p) ctx.lineTo(p.x, p.y); }
+      ctx.lineTo(wBR.x, wBR.y); ctx.closePath(); ctx.stroke();
+    }
+    for (const [a3, b3] of [[[0, winBot, wallZ + 2], [0, winArchBase + winArchR, wallZ + 2]], [[winL, 178, wallZ + 2], [winR, 178, wallZ + 2]], [[winL, winArchBase, wallZ + 2], [winR, winArchBase, wallZ + 2]]]) {
+      const a = cam.project(a3), b = cam.project(b3);
+      if (a && b) { ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    }
+    ctx.restore();
+
+    for (const s of [-1, 1]) {
+      const sway = Math.sin(t * 1.4 + s) * 2.5;
+      fillPoly3D(ctx, cam, [[s * 145, 395, wallZ + 12], [s * 86, 395, wallZ + 12], [s * (98 + sway * 0.4), 250, wallZ + 14], [s * (114 + sway * 0.6), 175, wallZ + 16], [s * (102 + sway), 24, wallZ + 14], [s * 155, 24, wallZ + 12]], s < 0 ? '#A93A4F' : '#963144', '#381B22', 1.6);
+    }
+  }
+
+  function drawDesk3D(ctx, cam, mode) {
+    const xL = -102, xR = 102, zB = 46, zF = 104, topY = 82, thick = 11;
+    const stroke = mode === 'b6' ? '#2A1914' : 'rgba(38,22,16,0.55)';
+    fillPoly3D(ctx, cam, [[xL - 12, 0.8, zB - 6], [xR + 12, 0.8, zB - 6], [xR + 18, 0.8, zF + 14], [xL - 18, 0.8, zF + 14]], 'rgba(38,18,14,0.32)');
+    for (const [lx, lz, sh] of [[xL + 14, zB + 8, '#532E1C'], [xR - 14, zB + 8, '#532E1C'], [xL + 14, zF - 10, '#6B3D26'], [xR - 14, zF - 10, '#6B3D26']]) {
+      fillPoly3D(ctx, cam, [[lx - 6, 0, lz + 6], [lx + 6, 0, lz + 6], [lx + 6, topY - thick, lz + 6], [lx - 6, topY - thick, lz + 6]], sh, stroke, 1.4);
+    }
+    fillPoly3D(ctx, cam, [[xL, topY, zB], [xR, topY, zB], [xR, topY, zF], [xL, topY, zF]], '#A1623B', stroke, 1.8);
+    fillPoly3D(ctx, cam, [[xL, topY - thick, zF], [xR, topY - thick, zF], [xR, topY, zF], [xL, topY, zF]], '#6E3E24', stroke, 1.8);
+
+    const baseP = cam.project([82, topY + 2, 66]), shadeP = cam.project([82, topY + 34, 66]);
+    if (baseP && shadeP) {
+      ctx.save();
+      const lg = ctx.createRadialGradient(shadeP.x, shadeP.y + 8 * shadeP.scale, 2, shadeP.x, shadeP.y + 8 * shadeP.scale, 58 * shadeP.scale);
+      lg.addColorStop(0, 'rgba(255,224,130,0.42)'); lg.addColorStop(1, 'rgba(255,200,100,0)');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(shadeP.x, shadeP.y + 8 * shadeP.scale, 58 * shadeP.scale, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#C9973A'; ctx.lineWidth = Math.max(2, 4.2 * baseP.scale);
+      ctx.beginPath(); ctx.moveTo(baseP.x, baseP.y); ctx.lineTo(shadeP.x, shadeP.y); ctx.stroke();
+      ctx.fillStyle = '#B5822D'; ctx.beginPath(); ctx.ellipse(baseP.x, baseP.y, 12 * baseP.scale, 5 * baseP.scale, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2E7A56'; ctx.strokeStyle = '#1D3326'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(shadeP.x, shadeP.y, 17 * shadeP.scale, 10 * shadeP.scale, 0, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawContract3D(ctx, cam, center, yaw = 0, pitch = 0, roll = 0, scaleMul = 1, mode = '3d') {
+    const hw = 18 * scaleMul, hh = 24 * scaleMul;
+    const xform = (pt) => add3(center, rotY(rotX(rotZ(pt, roll), pitch), yaw));
+    fillPoly3D(ctx, cam, [[-hw, -hh, 0], [hw, -hh, 0], [hw, hh, 0], [-hw, hh, 0]].map(xform), '#FFF4D8', '#2C1E19', mode === 'b6' ? 2.4 : 1.8);
+    for (const [a3, b3, col, lw] of [[[-hw * 0.65, hh * 0.58, 0.5], [hw * 0.65, hh * 0.58, 0.5], '#C83232', 2.4], [[-hw * 0.65, hh * 0.25, 0.5], [hw * 0.55, hh * 0.25, 0.5], '#4B3A32', 1.6], [[-hw * 0.65, 0, 0.5], [hw * 0.62, 0, 0.5], '#4B3A32', 1.6]]) {
+      const a = cam.project(xform(a3)), b = cam.project(xform(b3));
+      if (a && b) { ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.2, lw * a.scale * 0.85); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    }
+    const sealP = cam.project(xform([hw * 0.42, -hh * 0.48, 0.8]));
+    if (sealP) { ctx.fillStyle = '#D9342C'; ctx.beginPath(); ctx.arc(sealP.x, sealP.y, Math.max(2.5, 6 * scaleMul * sealP.scale), 0, Math.PI * 2); ctx.fill(); }
+  }
+
+  function drawBriefcase3D(ctx, cam, center, yaw = 0, openAmt = 0) {
+    const hw = 28, hh = 19, hd = 11;
+    const xf = (p) => add3(center, rotY(p, yaw));
+    fillPoly3D(ctx, cam, [[-hw, hh * 2, -hd], [hw, hh * 2, -hd], [hw, hh * 2, hd], [-hw, hh * 2, hd]].map(xf), openAmt > 0.2 ? '#429B56' : '#6E3E24', '#23140E', 1.8);
+    fillPoly3D(ctx, cam, [[-hw, 0, hd], [hw, 0, hd], [hw, hh * 2, hd], [-hw, hh * 2, hd]].map(xf), '#5B311B', '#23140E', 2);
+    for (const lx of [-15, 15]) {
+      const lp = cam.project(xf([lx, hh * 1.68, hd + 0.8]));
+      if (lp) { ctx.fillStyle = '#F2C14E'; const rw = 4.2 * lp.scale, rh = 5.5 * lp.scale; ctx.fillRect(lp.x - rw, lp.y - rh, rw * 2, rh * 2); }
+    }
+  }
+
+  function drawStickman3D(ctx, cam, actor, t, mode = '3d') {
+    const { pos, bodyYaw, bodyLean = 0, bobY = 0, headYaw = 0, headPitch = 0, headRoll = 0, expression = 'smug', talkAmt = 0, blink = 0, suitColor, suitShadow, suitHighlight, tieColor, hairStyle, armL, armR, legL, legR, squash = 1, heldProp = null } = actor;
+    const toWorld = (lp) => add3(pos, rotY(rotZ([lp[0] / Math.sqrt(squash), lp[1] * squash + bobY, lp[2] / Math.sqrt(squash)], bodyLean), bodyYaw));
+
+    const shP = cam.project([pos[0], 0.8, pos[2]]);
+    if (shP) { ctx.fillStyle = 'rgba(34,16,14,0.34)'; ctx.beginPath(); ctx.ellipse(shP.x, shP.y, 40 * shP.scale, 13 * shP.scale, 0, 0, Math.PI * 2); ctx.fill(); }
+
+    const wLegL = legL.map(toWorld), wLegR = legR.map(toWorld), wArmL = armL.map(toWorld), wArmR = armR.map(toWorld);
+    const torsoProj = cam.project(toWorld([0, 108, 0]));
+    const headCenterW = toWorld([0, 198, 2]);
+    if (!torsoProj) return;
+
+    const parts = [];
+    const limbR = 4.6;
+    const drawShoe = (fw, yaw) => {
+      const hP = cam.project(add3(fw, rotY([0, 3, -5], yaw))), tP = cam.project(add3(fw, rotY([0, 3, 14], yaw)));
+      if (!hP || !tP) return;
+      ctx.save(); ctx.strokeStyle = '#211513'; ctx.lineWidth = Math.max(4, 7.2 * hP.scale) * 1.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(hP.x, hP.y); ctx.lineTo(tP.x, tP.y); ctx.stroke(); ctx.restore();
+    };
+    parts.push({ z: (cam.project(wLegL[1])?.z || torsoProj.z) + 4, draw: () => { drawLimb3D(ctx, cam, wLegL[0], wLegL[1], limbR, mode); drawLimb3D(ctx, cam, wLegL[1], wLegL[2], limbR, mode); drawShoe(wLegL[2], bodyYaw - 0.1); } });
+    parts.push({ z: (cam.project(wLegR[1])?.z || torsoProj.z) + 4, draw: () => { drawLimb3D(ctx, cam, wLegR[0], wLegR[1], limbR, mode); drawLimb3D(ctx, cam, wLegR[1], wLegR[2], limbR, mode); drawShoe(wLegR[2], bodyYaw + 0.1); } });
+    const drawArm = (wA, prop) => {
+      drawLimb3D(ctx, cam, wA[0], wA[1], limbR, mode); drawLimb3D(ctx, cam, wA[1], wA[2], limbR, mode); drawSphere3D(ctx, cam, wA[2], 9.4, '#241815', mode);
+      if (prop === 'contract') drawContract3D(ctx, cam, add3(wA[2], [0, 18, 4]), bodyYaw * 0.6, 0.05, 0.12, 1.05, mode);
+      if (prop === 'briefcase') drawBriefcase3D(ctx, cam, add3(wA[2], [0, -34, 4]), bodyYaw, 0);
+    };
+    parts.push({ z: cam.project(wArmL[1])?.z || torsoProj.z, draw: () => drawArm(wArmL, heldProp === 'left-contract' ? 'contract' : heldProp === 'left-briefcase' ? 'briefcase' : null) });
+    parts.push({ z: cam.project(wArmR[1])?.z || torsoProj.z, draw: () => drawArm(wArmR, heldProp === 'right-contract' ? 'contract' : heldProp === 'right-briefcase' ? 'briefcase' : null) });
+
+    // 3D Suit Torso
+    parts.push({
+      z: torsoProj.z,
+      draw: () => {
+        const segs = 14, topR = [], botR = [];
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          const tp = cam.project(toWorld([Math.cos(a) * 23, 152, Math.sin(a) * 18]));
+          const bp = cam.project(toWorld([Math.cos(a) * 37, 62, Math.sin(a) * 26]));
+          if (!tp || !bp) return; topR.push(tp); botR.push(bp);
+        }
+        let tMin = topR[0], tMax = topR[0], bMin = botR[0], bMax = botR[0];
+        for (const p of topR) { if (p.x < tMin.x) tMin = p; if (p.x > tMax.x) tMax = p; }
+        for (const p of botR) { if (p.x < bMin.x) bMin = p; if (p.x > bMax.x) bMax = p; }
+        const midBot = cam.project(toWorld([0, 59, 26])), midTop = cam.project(toWorld([0, 154, 0]));
+        if (!midBot || !midTop) return;
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(tMin.x, tMin.y); ctx.quadraticCurveTo(midTop.x, midTop.y - 4 * midTop.scale, tMax.x, tMax.y);
+        ctx.lineTo(bMax.x, bMax.y); ctx.quadraticCurveTo(midBot.x, midBot.y + 6 * midBot.scale, bMin.x, bMin.y); ctx.closePath();
+        const grad = ctx.createLinearGradient(bMin.x, midTop.y, bMax.x, midBot.y);
+        if (mode === '3d') { grad.addColorStop(0, suitHighlight); grad.addColorStop(0.48, suitColor); grad.addColorStop(0.9, suitShadow); grad.addColorStop(1, '#3B0F1A'); }
+        else { grad.addColorStop(0, suitColor); grad.addColorStop(0.75, suitColor); grad.addColorStop(1, suitShadow); }
+        ctx.fillStyle = grad; ctx.fill();
+        ctx.strokeStyle = '#271715'; ctx.lineWidth = mode === 'b6' ? Math.max(2.4, 3.6 * midTop.scale) : Math.max(1.6, 2.3 * midTop.scale); ctx.stroke();
+
+        const frontDir = rotY([0, 0, 1], bodyYaw), toCam = norm3(sub3(cam.pos, toWorld([0, 118, 0])));
+        if (dot3(frontDir, toCam) > -0.15) {
+          fillPoly3D(ctx, cam, [toWorld([-12, 150, 16]), toWorld([12, 150, 16]), toWorld([0, 108, 22])], '#FAF0DC', '#2B1B18', 1.4);
+          fillPoly3D(ctx, cam, [toWorld([-13, 151, 16]), toWorld([-22, 134, 15]), toWorld([-10, 128, 19]), toWorld([0, 108, 22.5])], suitHighlight, '#2B1B18', 1.4);
+          fillPoly3D(ctx, cam, [toWorld([13, 151, 16]), toWorld([22, 134, 15]), toWorld([10, 128, 19]), toWorld([0, 108, 22.5])], suitColor, '#2B1B18', 1.4);
+          if (hairStyle === 'victor') fillPoly3D(ctx, cam, [toWorld([-3.5, 148, 18.5]), toWorld([3.5, 148, 18.5]), toWorld([5.5, 122, 22]), toWorld([0, 113, 23]), toWorld([-5.5, 122, 22])], tieColor, '#1D2924', 1.3);
+          else {
+            fillPoly3D(ctx, cam, [toWorld([-11, 149, 18.5]), toWorld([-1, 143, 19.5]), toWorld([-11, 137, 19.5])], tieColor, '#261414', 1.2);
+            fillPoly3D(ctx, cam, [toWorld([11, 149, 18.5]), toWorld([1, 143, 19.5]), toWorld([11, 137, 19.5])], tieColor, '#261414', 1.2);
+          }
+          for (const by of [95, 79]) {
+            const bp = cam.project(toWorld([7, by, 24.5]));
+            if (bp) { ctx.fillStyle = '#F7BE38'; ctx.strokeStyle = '#4B2B11'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(bp.x, bp.y, Math.max(2.4, 4.2 * bp.scale), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+          }
+        }
+        ctx.restore();
+      }
+    });
+
+    // 3D Head + Spherical Face + Hair/Hat
+    const headProj = cam.project(headCenterW);
+    if (headProj) {
+      parts.push({
+        z: headProj.z - 6,
+        draw: () => {
+          const rx = 46 / Math.sqrt(squash), ry = 40.5 * squash, rz = 43 / Math.sqrt(squash);
+          const sRx = rx * headProj.scale, sRy = ry * headProj.scale;
+          const totalYaw = bodyYaw + headYaw, hRoll = headRoll + bodyLean * 0.5;
+          const headPoint = (th, ph, rm = 1) => {
+            const cp = Math.cos(ph);
+            let p = [Math.sin(th) * cp * rx * rm, Math.sin(ph) * ry * rm, Math.cos(th) * cp * rz * rm];
+            return add3(headCenterW, rotY(rotX(rotZ(p, hRoll), headPitch), totalYaw));
+          };
+          const headNormal = (th, ph) => {
+            const cp = Math.cos(ph);
+            return norm3(rotY(rotX(rotZ([Math.sin(th) * cp, Math.sin(ph), Math.cos(th) * cp], hRoll), headPitch), totalYaw));
+          };
+
+          ctx.save();
+          ctx.save();
+          ctx.translate(headProj.x, headProj.y); ctx.rotate(-hRoll);
+          ctx.beginPath(); ctx.ellipse(0, 0, sRx, sRy, 0, 0, Math.PI * 2);
+          if (mode === '3d') {
+            const hg = ctx.createRadialGradient(-sRx * 0.28, -sRy * 0.34, sRx * 0.08, sRx * 0.08, sRy * 0.12, sRx * 1.18);
+            hg.addColorStop(0, '#FFFFFF'); hg.addColorStop(0.52, '#FAF5EF'); hg.addColorStop(0.8, '#E3DAE8'); hg.addColorStop(0.95, '#C8BDD3'); hg.addColorStop(1, '#F5D8B8');
+            ctx.fillStyle = hg;
+          } else {
+            const hg = ctx.createLinearGradient(0, -sRy, 0, sRy);
+            hg.addColorStop(0, '#FCF8F2'); hg.addColorStop(0.74, '#F7F1EB'); hg.addColorStop(1, '#DED5E5');
+            ctx.fillStyle = hg;
+          }
+          ctx.fill();
+          ctx.strokeStyle = '#2B1D19'; ctx.lineWidth = mode === 'b6' ? Math.max(2.6, sRx * 0.08) : Math.max(1.8, sRx * 0.048); ctx.stroke();
+          ctx.restore();
+
+          const toCam = norm3(sub3(cam.pos, headCenterW));
+          if (dot3(headNormal(0, 0), toCam) > 0.05) {
+            const fs = headProj.scale, eyeR = 7.4 * fs, isBlink = blink > 0.65;
+            const leftEP = cam.project(headPoint(-0.30, 0.08, 1.02)), rightEP = cam.project(headPoint(0.28, 0.08, 1.02)), mouthP = cam.project(headPoint(0.02, -0.34, 1.03));
+
+            const drawEye = (ep, side) => {
+              if (!ep) return;
+              const isLeft = side < 0;
+              const fore = clamp(dot3(headNormal(isLeft ? -0.30 : 0.28, 0.08), toCam), 0.25, 1);
+              ctx.save(); ctx.translate(ep.x, ep.y); ctx.rotate(-hRoll); ctx.scale(fore, 1);
+              if (isBlink || (expression === 'triumph' && !isLeft)) {
+                ctx.strokeStyle = '#231614'; ctx.lineWidth = Math.max(2.2, 3.5 * fs); ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.arc(0, 2 * fs, eyeR * 0.92, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+              } else if (expression === 'greedy') {
+                const pulse = 1 + Math.sin(t * 18) * 0.1; ctx.scale(pulse, pulse);
+                ctx.fillStyle = '#F7C948'; ctx.strokeStyle = '#3B230B'; ctx.lineWidth = Math.max(1.8, 2.2 * fs);
+                ctx.beginPath(); ctx.arc(0, 0, eyeR * 1.38, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#3B230B'; ctx.font = `900 ${Math.round(eyeR * 2)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', 0, 1);
+              } else if (expression === 'shock') {
+                ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#231614'; ctx.lineWidth = Math.max(2, 2.8 * fs);
+                ctx.beginPath(); ctx.ellipse(0, 0, eyeR * 1.45, eyeR * 1.65, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#191110'; ctx.beginPath(); ctx.arc(Math.sin(t * 28) * fs, 0, eyeR * 0.36, 0, Math.PI * 2); ctx.fill();
+              } else {
+                const r = expression === 'sweat' ? eyeR * 1.05 : eyeR * 0.96;
+                if (expression === 'angry' || expression === 'sweat') {
+                  ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#231614'; ctx.lineWidth = Math.max(1.8, 2.4 * fs);
+                  ctx.beginPath(); ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                }
+                const hasLid = expression === 'smug' || expression === 'scheming' || expression === 'triumph';
+                const lidY = expression === 'scheming' ? -r * 0.05 : -r * 0.26;
+                const lidSlope = expression === 'scheming' ? (isLeft ? 2.2 : -2.2) * fs : 0;
+                ctx.save();
+                if (hasLid) {
+                  ctx.beginPath(); ctx.moveTo(-r * 2.2, lidY - lidSlope); ctx.lineTo(r * 2.2, lidY + lidSlope); ctx.lineTo(r * 2.2, r * 2.6); ctx.lineTo(-r * 2.2, r * 2.6); ctx.closePath(); ctx.clip();
+                }
+                const px = expression === 'scheming' ? 2.2 * fs : 0.8 * fs, py = expression === 'smug' ? 1.8 * fs : 0.5 * fs;
+                ctx.fillStyle = '#231614'; ctx.beginPath(); ctx.arc(px, py, r * (expression === 'angry' ? 0.62 : 0.92), 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(px - r * 0.28, py - r * 0.28, r * 0.26, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+                if (hasLid) {
+                  ctx.strokeStyle = '#231614'; ctx.lineWidth = Math.max(2.2, 3.5 * fs); ctx.lineCap = 'round';
+                  ctx.beginPath(); ctx.moveTo(-r * 1.28, lidY - lidSlope * 0.6); ctx.lineTo(r * 1.28, lidY + lidSlope * 0.6); ctx.stroke();
+                }
+              }
+              ctx.restore();
+            };
+            drawEye(leftEP, -1); drawEye(rightEP, 1);
+
+            const drawBrow = (th, ph, tilt, lift, curved = false) => {
+              const a = cam.project(headPoint(th - 0.18, ph + lift - tilt, 1.03)), m = cam.project(headPoint(th, ph + lift + (curved ? 0.07 : 0), 1.04)), b = cam.project(headPoint(th + 0.18, ph + lift + tilt, 1.03));
+              if (!a || !m || !b) return;
+              ctx.strokeStyle = '#231614'; ctx.lineWidth = Math.max(2.4, 4.1 * fs); ctx.lineCap = 'round';
+              ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(m.x, m.y, b.x, b.y); ctx.stroke();
+            };
+            if (expression === 'smug' || expression === 'triumph') { drawBrow(-0.31, 0.34, 0.02, 0.06, true); drawBrow(0.28, 0.32, -0.04, -0.02, false); }
+            else if (expression === 'scheming') { drawBrow(-0.30, 0.31, -0.11, -0.02); drawBrow(0.28, 0.31, 0.11, -0.02); }
+            else if (expression === 'shock') { drawBrow(-0.32, 0.44, 0.06, 0.08, true); drawBrow(0.30, 0.44, -0.06, 0.08, true); }
+            else if (expression === 'angry') { drawBrow(-0.29, 0.32, -0.15, -0.03); drawBrow(0.28, 0.32, 0.15, -0.03); }
+            else if (expression === 'sweat') { drawBrow(-0.31, 0.36, 0.11, 0.03, true); drawBrow(0.29, 0.36, -0.11, 0.03, true); }
+            else { drawBrow(-0.32, 0.41, 0.04, 0.06, true); drawBrow(0.30, 0.41, -0.04, 0.06, true); }
+
+            if (hairStyle === 'bowler' && rightEP) {
+              ctx.strokeStyle = '#E5B43B'; ctx.lineWidth = Math.max(1.6, 2.3 * fs);
+              ctx.beginPath(); ctx.arc(rightEP.x, rightEP.y, eyeR * 1.72, 0, Math.PI * 2); ctx.stroke();
+              const musL = cam.project(headPoint(-0.24, -0.17, 1.04)), musM = cam.project(headPoint(0, -0.13, 1.05)), musR = cam.project(headPoint(0.24, -0.17, 1.04));
+              if (musL && musM && musR) { ctx.strokeStyle = '#4B3226'; ctx.lineWidth = Math.max(3, 6 * fs); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(musL.x, musL.y); ctx.quadraticCurveTo(musM.x, musM.y - 3 * fs, musR.x, musR.y); ctx.stroke(); }
+            }
+
+            if (mouthP) {
+              const mFore = clamp(dot3(headNormal(0.02, -0.34), toCam), 0.3, 1);
+              ctx.save(); ctx.translate(mouthP.x, mouthP.y); ctx.rotate(-hRoll); ctx.scale(mFore, 1);
+              const mw = 18 * fs, open = (0.3 + talkAmt * 0.7) * 9 * fs;
+              ctx.strokeStyle = '#231614'; ctx.lineWidth = Math.max(2.2, 3.2 * fs); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+              if (expression === 'smug' || expression === 'scheming' || expression === 'triumph' || expression === 'greedy') {
+                const gh = Math.max(6 * fs, open * 1.15);
+                ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(-mw * 0.95, 2 * fs); ctx.quadraticCurveTo(0, -1 * fs, mw * 1.05, -5 * fs); ctx.quadraticCurveTo(mw * 0.55, gh + 4 * fs, -mw * 0.95, 2 * fs); ctx.closePath(); ctx.fill(); ctx.stroke();
+              } else if (expression === 'shock') {
+                ctx.fillStyle = '#5E1B24'; ctx.beginPath(); ctx.ellipse(0, 4 * fs, mw * 0.58, Math.max(11 * fs, open * 1.65), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              } else if (expression === 'angry') {
+                ctx.fillStyle = '#5E1B24'; ctx.beginPath(); ctx.moveTo(-mw * 0.9, 6 * fs); ctx.quadraticCurveTo(0, -6 * fs, mw * 0.9, 6 * fs); ctx.quadraticCurveTo(0, 14 * fs + open * 0.6, -mw * 0.9, 6 * fs); ctx.closePath(); ctx.fill(); ctx.stroke();
+              } else {
+                ctx.beginPath(); ctx.moveTo(-mw * 0.85, 3 * fs); ctx.quadraticCurveTo(-mw * 0.35, -3 * fs, 0, 2 * fs); ctx.quadraticCurveTo(mw * 0.35, 7 * fs, mw * 0.85, 1 * fs); ctx.stroke();
+              }
+              ctx.restore();
+            }
+            if (expression === 'sweat') {
+              const dp = cam.project(headPoint(-0.68, 0.32 - ((t * 1.4) % 1) * 0.22, 1.06));
+              if (dp) { const dr = 6.5 * fs; ctx.fillStyle = '#6BD4FF'; ctx.strokeStyle = '#1A4B6E'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(dp.x, dp.y - dr * 1.5); ctx.quadraticCurveTo(dp.x + dr, dp.y + dr * 0.3, dp.x, dp.y + dr); ctx.quadraticCurveTo(dp.x - dr, dp.y + dr * 0.3, dp.x, dp.y - dr * 1.5); ctx.fill(); ctx.stroke(); }
+            }
+          }
+
+          if (hairStyle === 'victor') {
+            const drawHP = (ang, fill) => fillPoly3D(ctx, cam, ang.map(([th, ph, rm]) => headPoint(th, ph, rm || 1.05)), fill, '#2B1B15', mode === 'b6' ? 2.4 : 1.7);
+            const crown = [];
+            for (let i = 0; i <= 14; i++) { const f = i / 14; crown.push([lerp(-1.22, 1.22, f), 0.44 + Math.sin(f * Math.PI) * 0.24 + (f > 0.55 ? 0.04 : 0), 1.06]); }
+            for (let i = 14; i >= 0; i--) { const f = i / 14; crown.push([lerp(-1.12, 1.12, f), 0.88 + Math.sin(f * Math.PI) * 0.30, 1.12]); }
+            drawHP(crown, '#9B5624');
+            drawHP([[-1.34, 0.48, 1.07], [-0.90, 0.52, 1.06], [-0.88, -0.02, 1.06], [-1.32, -0.14, 1.08]], '#B56B30');
+            drawHP([[0.86, 0.52, 1.06], [1.32, 0.46, 1.07], [1.32, -0.14, 1.08], [0.87, -0.01, 1.06]], '#84451A');
+          } else {
+            const hb = cam.project(headPoint(0, 0.88, 1.04));
+            if (hb) {
+              ctx.save(); ctx.translate(hb.x, hb.y - 4 * hb.scale); ctx.rotate(-hRoll);
+              const brimRx = 54 * hb.scale, brimRy = 13 * hb.scale, domeRx = 37 * hb.scale, domeH = 42 * hb.scale;
+              ctx.fillStyle = '#241E22'; ctx.strokeStyle = '#120E10'; ctx.lineWidth = Math.max(1.8, 2.5 * hb.scale);
+              ctx.beginPath(); ctx.ellipse(0, 4 * hb.scale, brimRx, brimRy, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              const dg = ctx.createRadialGradient(-domeRx * 0.3, -domeH * 0.65, domeRx * 0.1, 0, -domeH * 0.35, domeRx * 1.1);
+              dg.addColorStop(0, '#594F58'); dg.addColorStop(0.42, '#2B242A'); dg.addColorStop(1, '#141013');
+              ctx.fillStyle = dg; ctx.beginPath(); ctx.moveTo(-domeRx, 0); ctx.bezierCurveTo(-domeRx * 1.02, -domeH * 1.15, domeRx * 1.02, -domeH * 1.15, domeRx, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+              ctx.fillStyle = '#A62D3E'; ctx.fillRect(-domeRx * 0.96, -8 * hb.scale, domeRx * 1.92, 8 * hb.scale);
+              ctx.restore();
+            }
+          }
+          ctx.restore();
+        }
+      });
+    }
+    parts.sort((a, b) => b.z - a.z);
+    for (const p of parts) p.draw();
+  }
+
+  // === Story Timeline ===
+  const TIMELINE = {
+    totalDuration: 29.277,
+    beats: [
+      { id: 'beat1', label: '1. 钩子 · 卖掉铁塔', start: 0.25, end: 4.432, duration: 4.182, cues: [{ text: '1925年，有个狠人', highlight: '狠人', start: 0.25, end: 2.09 }, { text: '居然把埃菲尔铁塔卖了！', highlight: '埃菲尔铁塔', start: 2.09, end: 4.43 }] },
+      { id: 'beat2', label: '2. 布局 · 伪造公文', start: 4.592, end: 8.716, duration: 4.124, cues: [{ text: '他伪造政府红头文件', highlight: '红头文件', start: 4.59, end: 6.57 }, { text: '约来巴黎最大废铁老板', highlight: '废铁老板', start: 6.57, end: 8.72 }] },
+      { id: 'beat3', label: '3. 忽悠 · 秘密拆迁', start: 8.876, end: 13.50, duration: 4.624, cues: [{ text: '铁塔年久失修', highlight: '年久失修', start: 8.88, end: 10.45 }, { text: '政府决定秘密拆掉', highlight: '秘密拆掉', start: 10.45, end: 12.02 }, { text: '按斤卖废铁！', highlight: '按斤卖废铁', start: 12.02, end: 13.50 }] },
+      { id: 'beat4', label: '4. 成交 · 现金拍桌', start: 13.66, end: 18.723, duration: 5.063, cues: [{ text: '老板一听：七千吨顶级钢铁？', highlight: '七千吨', start: 13.66, end: 16.19 }, { text: '当场掏出巨款现金抢购！', highlight: '巨款现金', start: 16.19, end: 18.72 }] },
+      { id: 'beat5', label: '5. 跑路 · 不敢报警', start: 18.883, end: 23.771, duration: 4.888, cues: [{ text: '骗子卷钱光速跑路', highlight: '光速跑路', start: 18.88, end: 21.03 }, { text: '老板太丢人，根本不敢报警！', highlight: '不敢报警', start: 21.03, end: 23.77 }] },
+      { id: 'beat6', label: '6. 反转 · 卖了两次', start: 23.931, end: 28.167, duration: 4.236, cues: [{ text: '最离谱的是，一个月后他又回来', highlight: '又回来', start: 23.93, end: 26.13 }, { text: '把铁塔再卖了一次！', highlight: '再卖了一次', start: 26.13, end: 28.17 }] }
+    ]
+  };
+
+  // === Web Audio Procedural SFX ===
+  let audioCtx = null;
+  let soundOn = true;
+  let lastTriggeredBeat = -1;
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playWhoosh() {
+    if (!soundOn) return;
+    ensureAudio();
+    const dur = 0.28, buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI);
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    const flt = audioCtx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.setValueAtTime(280, audioCtx.currentTime); flt.frequency.exponentialRampToValueAtTime(1400, audioCtx.currentTime + 0.14); flt.frequency.exponentialRampToValueAtTime(320, audioCtx.currentTime + dur);
+    const gain = audioCtx.createGain(); gain.gain.value = 0.22;
+    src.connect(flt); flt.connect(gain); gain.connect(audioCtx.destination);
+    src.start();
+  }
+  function playBoom() {
+    if (!soundOn) return;
+    ensureAudio();
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(125, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(38, audioCtx.currentTime + 0.35);
+    g.gain.setValueAtTime(0.32, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    osc.connect(g); g.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.42);
+  }
+  function playDing() {
+    if (!soundOn) return;
+    ensureAudio();
+    for (const [off, f] of [[0, 1760], [0.08, 2349]]) {
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'triangle'; osc.frequency.value = f;
+      g.gain.setValueAtTime(0.16, audioCtx.currentTime + off); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + off + 0.35);
+      osc.connect(g); g.connect(audioCtx.destination); osc.start(audioCtx.currentTime + off); osc.stop(audioCtx.currentTime + off + 0.38);
+    }
+  }
+
+  // === State ===
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let appMode = 'story'; // 'story' | 'sandbox'
+  let renderStyle = '3d'; // '3d' | 'b6'
+  let showCaptions = true;
+  let playing = true;
+  let storyT = 0;
+  let lastTs = performance.now();
+
+  // Sandbox state
+  let sbChar = 'victor';
+  let sbExpr = 'smug';
+  let sbPose = 'contract';
+  let orbitYaw = 0;
+  let orbitPitch = 0.08;
+  let orbitDist = 310;
+  let dragging = false, dragX = 0, dragY = 0;
+
+  function evaluateStory(t) {
+    const beats = TIMELINE.beats;
+    let activeBeat = beats[beats.length - 1], beatIdx = beats.length - 1;
+    for (let i = 0; i < beats.length; i++) { if (t < beats[i].end + 0.16) { activeBeat = beats[i]; beatIdx = i; break; } }
+    const u = clamp((t - activeBeat.start) / Math.max(0.1, activeBeat.duration), 0, 1);
+    let activeCue = null;
+    for (const b of beats) for (const c of b.cues) if (t >= c.start && t <= c.end + 0.12) activeCue = c;
+    const talkPulse = t >= activeBeat.start && t <= activeBeat.end ? 0.5 + 0.5 * Math.sin(t * 22) * Math.cos(t * 9.3) : 0;
+    const blinkV = (t % 3.4) > 3.24 ? 1 : 0, blinkD = ((t + 1.5) % 3.9) > 3.74 ? 1 : 0;
+
+    const camSpec = { pos: [0, 175, 470], target: [0, 155, 0], fov: 46, roll: 0 };
+    let speedLines = 0, stampProgress = 0, deskContract = null, deskBriefcase = null, flyingNotes = [];
+    const victor = { pos: [-86, 0, -8], bodyYaw: 0.32, bodyLean: 0, bobY: Math.sin(t * 3.8) * 2.2, headYaw: 0.08, headPitch: 0, headRoll: Math.sin(t * 2.6) * 0.04, expression: 'smug', talkAmt: talkPulse, blink: blinkV, suitColor: '#CF333E', suitShadow: '#851A2A', suitHighlight: '#EA5C62', tieColor: '#1E7D5C', hairStyle: 'victor', armL: [[-22, 140, 0], [-42, 108, 12], [-34, 86, 22]], armR: [[22, 140, 0], [44, 126, 24], [46, 144, 36]], legL: [[-13, 66, 0], [-16, 34, 2], [-18, 4, 4]], legR: [[13, 66, 0], [16, 34, -2], [18, 4, -2]], squash: 1, heldProp: null };
+    const dealer = { pos: [86, 0, -4], bodyYaw: -0.38, bodyLean: 0, bobY: Math.sin(t * 3.1 + 1) * 1.8, headYaw: -0.1, headPitch: 0, headRoll: 0, expression: 'sweat', talkAmt: 0, blink: blinkD, suitColor: '#694939', suitShadow: '#3D271D', suitHighlight: '#8B6550', tieColor: '#B8333B', hairStyle: 'bowler', armL: [[-22, 140, 0], [-42, 110, 14], [-36, 92, 26]], armR: [[22, 140, 0], [40, 106, 10], [34, 84, 18]], legL: [[-13, 66, 0], [-16, 34, 2], [-18, 4, 4]], legR: [[13, 66, 0], [16, 34, -2], [18, 4, -2]], squash: 1, heldProp: null };
+
+    if (beatIdx === 0) {
+      const push = easeOutCubic(smoothstep(0.18, 0.68, u));
+      camSpec.pos = [lerp(18, -74, push), lerp(188, 194, push), lerp(530, 275, push)];
+      camSpec.target = [lerp(0, -84, push), lerp(175, 184, push), lerp(-60, -8, push)];
+      victor.bodyYaw = lerp(0.18, 0.12, push); victor.heldProp = 'right-contract';
+      victor.armL = [[-22, 140, 0], [-48, 146, -10], [-36, 178, -22]];
+      victor.armR = [[22, 140, 0], [44, 134, 24], [46, 146 + Math.sin(t * 7) * 6, 36]];
+      dealer.pos = [125, 0, -24]; dealer.expression = 'shock';
+    } else if (beatIdx === 1) {
+      const pan = easeInOutCubic(smoothstep(0, 0.28, u)), zoom = easeOutCubic(smoothstep(0.32, 0.85, u));
+      camSpec.pos = [lerp(-70, 52, pan) + zoom * 12, lerp(192, 182, pan), lerp(300, 395, pan) - zoom * 65];
+      camSpec.target = [lerp(-78, 36, pan), lerp(182, 165, pan), lerp(-8, 14, pan)];
+      const slam = easeOutBack(smoothstep(0.12, 0.34, u), 1.6);
+      victor.pos = [-74, 0, 4]; victor.bodyYaw = 0.62; victor.expression = 'scheming';
+      victor.armR = [[22, 140, 0], [52, 120 - slam * 16, 28], [66, 98 - slam * 12, 54]];
+      deskContract = { pos: [lerp(-18, 6, slam), 84, 68], yaw: 0.14, pitch: -1.42, roll: 0.1 };
+      dealer.pos = [78, 0, 2]; dealer.bodyYaw = -0.58; dealer.headPitch = -0.18 * zoom; dealer.expression = u < 0.45 ? 'shock' : 'sweat';
+      dealer.armR = [[22, 140, 0], [34, 152, 22], [18, 174, 30]];
+    } else if (beatIdx === 2) {
+      const push = easeOutBack(smoothstep(0, 0.34, u), 1.15), creep = smoothstep(0.35, 1, u);
+      camSpec.pos = [lerp(45, -76, push) + creep * 6, lerp(182, 198, push), lerp(340, 212, push) - creep * 26];
+      camSpec.target = [lerp(30, -80, push), lerp(165, 190, push), lerp(12, -2, push)];
+      victor.pos = [-82, 0, -4]; victor.bodyYaw = 0.18; victor.expression = 'scheming';
+      victor.armR = [[22, 140, 0], [44, 134, 34], [28, 166 + Math.sin(t * 12) * 8, 52]];
+      victor.armL = [[-22, 140, 0], [-36, 124, 26], [-18, 148 + Math.cos(t * 10) * 5, 46]];
+      deskContract = { pos: [6, 84, 68], yaw: 0.14, pitch: -1.42, roll: 0.1 };
+    } else if (beatIdx === 3) {
+      const cut = easeOutCubic(smoothstep(0, 0.2, u)), slamBounce = easeOutBack(smoothstep(0.42, 0.56, u), 1.8);
+      const shake = u > 0.48 && u < 0.68 ? Math.sin(t * 75) * (1 - (u - 0.48) / 0.2) * 14 : 0;
+      camSpec.pos = [lerp(-70, 68, cut) + shake, lerp(196, 186, cut) + shake * 0.6, lerp(220, 275, cut) - smoothstep(0.48, 0.88, u) * 35];
+      camSpec.target = [lerp(-75, 62, cut), lerp(186, 170, cut), lerp(0, 12, cut)];
+      dealer.pos = [74, 0, 2]; dealer.bodyYaw = -0.22; dealer.expression = u < 0.18 ? 'shock' : 'greedy';
+      if (u > 0.34) deskBriefcase = { pos: [16, lerp(215, 83, clamp(slamBounce, 0, 1.05)), 72], yaw: -0.18, openAmt: smoothstep(0.54, 0.72, u) };
+      dealer.armL = [[-22, 140, 0], [-48, lerp(164, 118, slamBounce), 32], [-52, lerp(192, 108, slamBounce), 58]];
+      speedLines = u > 0.46 ? clamp(1 - (u - 0.46) * 1.4, 0.15, 0.85) : 0;
+      if (u > 0.5) {
+        const f = (u - 0.5) / 0.5;
+        for (let i = 0; i < 14; i++) {
+          const ang = (i / 14) * Math.PI * 2 + i * 0.4, spd = 65 + (i % 5) * 32;
+          flyingNotes.push({ pos: [16 + Math.cos(ang) * spd * f, 104 + Math.sin(f * Math.PI) * (95 + (i % 4) * 36) + f * 35 - f * f * 55, 72 + Math.sin(ang) * spd * 0.55 * f], yaw: t * 5 + i, pitch: t * 4 + i, roll: t * 6 + i });
+        }
+      }
+      victor.pos = [-96, 0, -10]; victor.expression = 'triumph';
+    } else if (beatIdx === 4) {
+      const pull = easeOutCubic(smoothstep(0, 0.38, u)), pushD = easeInOutCubic(smoothstep(0.46, 0.92, u));
+      camSpec.pos = [lerp(60, 12, pull) + pushD * 55, lerp(182, 184, pull), lerp(255, 515, pull) - pushD * 175];
+      camSpec.target = [lerp(50, 10, pull) + pushD * 62, lerp(168, 152, pull), lerp(12, 0, pull)];
+      const runU = smoothstep(0.05, 0.56, u), rp = t * 18;
+      victor.pos = [lerp(-40, -340, runU), Math.abs(Math.sin(rp)) * 18, 22]; victor.bodyYaw = -1.25; victor.bodyLean = 0.22; victor.headYaw = 0.72; victor.expression = 'triumph'; victor.heldProp = 'right-briefcase';
+      victor.legL = [[-10, 66, 0], [-10 + Math.sin(rp) * 24, 34, 0], [-10 + Math.sin(rp) * 44, 6 + Math.max(0, -Math.cos(rp)) * 22, 0]];
+      victor.legR = [[10, 66, 0], [10 - Math.sin(rp) * 24, 34, 0], [10 - Math.sin(rp) * 44, 6 + Math.max(0, Math.cos(rp)) * 22, 0]];
+      dealer.pos = [76, 0, 2]; dealer.bodyYaw = -0.15; dealer.expression = u < 0.55 ? 'sweat' : 'angry';
+      dealer.armL = [[-22, 140, 0], [-56, 168, 16], [-36, 206, 22]]; dealer.armR = [[22, 140, 0], [56, 168, 16], [36, 206, 22]];
+      deskContract = { pos: [8, 84, 68], yaw: 0.25, pitch: -1.42, roll: -0.15 };
+    } else {
+      const popIn = easeOutBack(smoothstep(0.06, 0.34, u), 1.65), zoom = easeOutCubic(smoothstep(0.45, 0.82, u));
+      stampProgress = smoothstep(0.60, 0.80, u);
+      const shake = u > 0.62 && u < 0.78 ? Math.sin(t * 70) * (1 - (u - 0.62) / 0.16) * 11 : 0;
+      camSpec.pos = [lerp(35, -10, popIn) + shake, lerp(182, 192, popIn), lerp(340, 248, popIn) - zoom * 24];
+      camSpec.target = [lerp(20, -6, popIn), lerp(164, 182, popIn), lerp(0, 6, popIn)];
+      victor.pos = [lerp(-230, -14, popIn), 0, 12]; victor.bodyYaw = 0.06; victor.expression = u < 0.55 ? 'smug' : 'triumph'; victor.heldProp = 'right-contract';
+      victor.armR = [[22, 140, 0], [48, 146, 22], [46, 166 + Math.sin(t * 8) * 6, 30]];
+      victor.armL = [[-22, 140, 0], [-52, 134, 24], [-42, 162, 38]];
+      dealer.pos = [108, 0, -42]; dealer.expression = 'shock';
+      speedLines = u > 0.58 ? 0.72 : 0.25 * popIn;
+    }
+    return { beatIdx, activeCue, camSpec, victor, dealer, deskContract, deskBriefcase, flyingNotes, speedLines, stampProgress };
+  }
+
+  function evaluateSandbox(t) {
+    const yawRad = (orbitYaw * Math.PI) / 180;
+    const camPos = [Math.sin(yawRad) * orbitDist, 155 + Math.sin(orbitPitch) * orbitDist * 0.45, Math.cos(yawRad) * orbitDist];
+    const camSpec = { pos: camPos, target: [0, 145, 0], fov: 46, roll: 0 };
+    const isVictor = sbChar === 'victor';
+    const actor = {
+      pos: [0, 0, 0], bodyYaw: 0, bodyLean: 0, bobY: Math.sin(t * 3.5) * 2.5,
+      headYaw: Math.sin(t * 1.4) * 0.14, headPitch: 0, headRoll: Math.sin(t * 2.2) * 0.04,
+      expression: sbExpr, talkAmt: 0.35 + 0.35 * Math.sin(t * 10), blink: (t % 3.6) > 3.45 ? 1 : 0,
+      suitColor: isVictor ? '#CF333E' : '#694939', suitShadow: isVictor ? '#851A2A' : '#3D271D', suitHighlight: isVictor ? '#EA5C62' : '#8B6550',
+      tieColor: isVictor ? '#1E7D5C' : '#B8333B', hairStyle: isVictor ? 'victor' : 'bowler',
+      armL: [[-22, 140, 0], [-42, 110, 12], [-34, 86, 22]], armR: [[22, 140, 0], [44, 126, 24], [46, 146, 36]],
+      legL: [[-13, 66, 0], [-16, 34, 2], [-18, 4, 4]], legR: [[13, 66, 0], [16, 34, -2], [18, 4, -2]],
+      squash: 1, heldProp: null
+    };
+    if (sbPose === 'contract') {
+      actor.heldProp = 'right-contract';
+      actor.armR = [[22, 140, 0], [46, 134, 24], [48, 156 + Math.sin(t * 6) * 5, 34]];
+    } else if (sbPose === 'point') {
+      actor.armL = [[-22, 140, 0], [-48, 148, -8], [-38, 182, -20]];
+      actor.armR = [[22, 140, 0], [44, 116, 16], [34, 92, 24]];
+    } else if (sbPose === 'panic') {
+      actor.armL = [[-22, 140, 0], [-56, 168, 16], [-36, 206, 22]];
+      actor.armR = [[22, 140, 0], [56, 168, 16], [36, 206, 22]];
+    } else if (sbPose === 'run') {
+      const rp = t * 14;
+      actor.bobY = Math.abs(Math.sin(rp)) * 14; actor.bodyLean = 0.15; actor.heldProp = 'right-briefcase';
+      actor.legL = [[-10, 66, 0], [-10, 34, Math.sin(rp) * 26], [-10, 6 + Math.max(0, -Math.cos(rp)) * 20, Math.sin(rp) * 44]];
+      actor.legR = [[10, 66, 0], [10, 34, -Math.sin(rp) * 26], [10, 6 + Math.max(0, Math.cos(rp)) * 20, -Math.sin(rp) * 44]];
+    } else if (sbPose === 'shrug') {
+      actor.armL = [[-22, 140, 0], [-54, 136, 16], [-62, 164, 28]];
+      actor.armR = [[22, 140, 0], [54, 136, 16], [62, 164, 28]];
+    }
+    return { beatIdx: -1, activeCue: null, camSpec, victor: isVictor ? actor : null, dealer: isVictor ? null : actor, deskContract: null, deskBriefcase: null, flyingNotes: [], speedLines: sbExpr === 'shock' || sbExpr === 'greedy' ? 0.45 : 0, stampProgress: 0 };
+  }
+
+  function renderFrame(t) {
+    const W = canvas.width, H = canvas.height;
+    const state = appMode === 'story' ? evaluateStory(t) : evaluateSandbox(t);
+    const cam = new Camera3D(W, H, state.camSpec);
+    ctx.clearRect(0, 0, W, H);
+    drawParisianRoom3D(ctx, cam, t, renderStyle);
+
+    const list = [];
+    if (state.victor) { const p = cam.project(state.victor.pos); if (p) list.push({ z: p.z, draw: () => drawStickman3D(ctx, cam, state.victor, t, renderStyle) }); }
+    if (state.dealer) { const p = cam.project(state.dealer.pos); if (p) list.push({ z: p.z, draw: () => drawStickman3D(ctx, cam, state.dealer, t, renderStyle) }); }
+    if (appMode === 'story') {
+      const pd = cam.project([0, 42, 74]);
+      if (pd) list.push({ z: pd.z, draw: () => { drawDesk3D(ctx, cam, renderStyle); if (state.deskContract) drawContract3D(ctx, cam, state.deskContract.pos, state.deskContract.yaw, state.deskContract.pitch, state.deskContract.roll, 1, renderStyle); if (state.deskBriefcase) drawBriefcase3D(ctx, cam, state.deskBriefcase.pos, state.deskBriefcase.yaw, state.deskBriefcase.openAmt); } });
+    }
+    for (const n of state.flyingNotes) {
+      const pn = cam.project(n.pos);
+      if (pn) list.push({ z: pn.z, draw: () => { const xf = (p) => add3(n.pos, rotY(rotX(rotZ(p, n.roll), n.pitch), n.yaw)); fillPoly3D(ctx, cam, [[-13, -6.5, 0], [13, -6.5, 0], [13, 6.5, 0], [-13, 6.5, 0]].map(xf), '#69B86D', '#1E4A25', 1.4); } });
+    }
+    list.sort((a, b) => b.z - a.z);
+    for (const it of list) it.draw();
+
+    if (state.speedLines > 0.02) {
+      ctx.save(); ctx.strokeStyle = `rgba(255,248,232,${0.38 * state.speedLines})`;
+      for (let i = 0; i < 28; i++) {
+        const ang = (i / 28) * Math.PI * 2 + Math.floor(t * 15) * 0.07;
+        ctx.lineWidth = 2; ctx.beginPath();
+        ctx.moveTo(W * 0.5 + Math.cos(ang) * W * 0.36, H * 0.44 + Math.sin(ang) * W * 0.36);
+        ctx.lineTo(W * 0.5 + Math.cos(ang) * H * 0.8, H * 0.44 + Math.sin(ang) * H * 0.8); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (state.stampProgress > 0.01) {
+      const sp = easeOutBack(state.stampProgress, 1.8), sc = lerp(2.5, 1, sp);
+      ctx.save(); ctx.translate(W * 0.5, H * 0.13); ctx.rotate(-0.11); ctx.scale(sc, sc);
+      ctx.fillStyle = 'rgba(218,38,44,0.92)'; ctx.strokeStyle = '#FFF5D6'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.roundRect(-W * 0.31, -W * 0.085, W * 0.62, W * 0.17, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FFFDF5'; ctx.font = `900 ${Math.round(W * 0.092)}px "Microsoft YaHei", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('卖了两次！', 0, 2);
+      ctx.restore();
+    }
+    if (showCaptions && state.activeCue) {
+      const cue = state.activeCue, fs = Math.round(W * 0.068), by = Math.round(H * 0.745);
+      ctx.save(); ctx.font = `900 ${fs}px "Microsoft YaHei", "SimHei", sans-serif`; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      let segs = [{ str: cue.text, color: '#FFFFFF' }];
+      if (cue.highlight && cue.text.includes(cue.highlight)) {
+        const idx = cue.text.indexOf(cue.highlight);
+        segs = [{ str: cue.text.slice(0, idx), color: '#FFFFFF' }, { str: cue.highlight, color: '#FFE14D' }, { str: cue.text.slice(idx + cue.highlight.length), color: '#FFFFFF' }].filter((s) => s.str);
+      }
+      const totalW = segs.reduce((a, s) => a + ctx.measureText(s.str).width, 0);
+      const sx = totalW > W - 48 ? (W - 48) / totalW : 1;
+      ctx.translate(W * 0.5, by); ctx.scale(sx, 1);
+      let x = -totalW * 0.5; ctx.textAlign = 'left';
+      for (const s of segs) { ctx.strokeStyle = '#171319'; ctx.lineWidth = Math.max(7, fs * 0.22); ctx.strokeText(s.str, x, 0); ctx.fillStyle = s.color; ctx.fillText(s.str, x, 0); x += ctx.measureText(s.str).width; }
+      ctx.restore();
+    }
+    if (appMode === 'story' && playing && state.beatIdx !== lastTriggeredBeat) {
+      lastTriggeredBeat = state.beatIdx;
+      playWhoosh();
+      if (state.beatIdx === 3 || state.beatIdx === 5) setTimeout(() => { playBoom(); playDing(); }, 350);
+    }
+  }
+
+  // === UI Wiring ===
+  const scrubber = document.getElementById('scrubber');
+  const timeCur = document.getElementById('timeCur');
+  const btnPlay = document.getElementById('btnPlay');
+  const btnSound = document.getElementById('btnSound');
+  const btnRecord = document.getElementById('btnRecord');
+  const recBadge = document.getElementById('recBadge');
+  const beatButtons = document.getElementById('beatButtons');
+
+  TIMELINE.beats.forEach((b, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'beat-pill text-left px-2.5 py-2 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition';
+    btn.innerHTML = `<div class="font-semibold">${b.label}</div><div class="text-[var(--muted-foreground)] truncate mt-0.5">${b.cues.map(c => c.text).join(' ')}</div>`;
+    btn.onclick = () => { storyT = b.start + 0.05; lastTriggeredBeat = -1; playing = true; btnPlay.textContent = '⏸ 暂停'; playWhoosh(); };
+    beatButtons.appendChild(btn);
+  });
+
+  const EXPRS = [['smug', '😏 得意'], ['scheming', '😈 狡猾'], ['shock', '😱 震惊'], ['greedy', '🤑 贪财 $'], ['sweat', '😅 流汗'], ['angry', '💢 暴躁'], ['triumph', '😉 狂喜']];
+  const exprWrap = document.getElementById('exprButtons');
+  EXPRS.forEach(([id, label]) => {
+    const b = document.createElement('button');
+    b.className = 'expr-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] ' + (id === sbExpr ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)]');
+    b.textContent = label;
+    b.onclick = () => {
+      sbExpr = id;
+      exprWrap.querySelectorAll('.expr-btn').forEach(el => el.className = 'expr-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]');
+      b.className = 'expr-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]';
+      playDing();
+    };
+    exprWrap.appendChild(b);
+  });
+
+  const POSES = [['contract', '📜 举合同'], ['point', '👉 指铁塔'], ['shrug', '🤷 摊手'], ['panic', '🤯 抱头'], ['run', '🏃 卷钱跑路']];
+  const poseWrap = document.getElementById('poseButtons');
+  POSES.forEach(([id, label]) => {
+    const b = document.createElement('button');
+    b.className = 'pose-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] ' + (id === sbPose ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)]');
+    b.textContent = label;
+    b.onclick = () => {
+      sbPose = id;
+      poseWrap.querySelectorAll('.pose-btn').forEach(el => el.className = 'pose-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]');
+      b.className = 'pose-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]';
+      playWhoosh();
+    };
+    poseWrap.appendChild(b);
+  });
+
+  document.querySelectorAll('.char-btn').forEach(btn => {
+    btn.onclick = () => {
+      sbChar = btn.dataset.char;
+      document.querySelectorAll('.char-btn').forEach(x => x.className = 'char-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]');
+      btn.className = 'char-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]';
+    };
+  });
+
+  function setAppMode(m) {
+    appMode = m;
+    const isStory = m === 'story';
+    document.getElementById('panelStory').classList.toggle('hidden', !isStory);
+    document.getElementById('storyTransport').classList.toggle('hidden', !isStory);
+    document.getElementById('panelSandbox').classList.toggle('hidden', isStory);
+    document.getElementById('orbitHint').classList.toggle('hidden', isStory);
+    document.getElementById('btnModeStory').className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition ' + (isStory ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)]');
+    document.getElementById('btnModeSandbox').className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition ' + (!isStory ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)]');
+  }
+  document.getElementById('btnModeStory').onclick = () => setAppMode('story');
+  document.getElementById('btnModeSandbox').onclick = () => setAppMode('sandbox');
+
+  function setStyle(s) {
+    renderStyle = s;
+    const is3d = s === '3d';
+    document.getElementById('btnStyle3D').className = 'px-3 py-2 rounded-lg text-xs font-semibold border text-left ' + (is3d ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]');
+    document.getElementById('btnStyleB6').className = 'px-3 py-2 rounded-lg text-xs font-semibold border text-left ' + (!is3d ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]');
+  }
+  document.getElementById('btnStyle3D').onclick = () => setStyle('3d');
+  document.getElementById('btnStyleB6').onclick = () => setStyle('b6');
+  document.getElementById('chkCaptions').onchange = (e) => { showCaptions = e.target.checked; };
+
+  btnPlay.onclick = () => { playing = !playing; btnPlay.textContent = playing ? '⏸ 暂停' : '▶ 播放'; if (playing) ensureAudio(); };
+  btnSound.onclick = () => { soundOn = !soundOn; btnSound.textContent = soundOn ? '🔊 音效开' : '🔇 静音'; };
+  scrubber.oninput = (e) => { storyT = parseFloat(e.target.value); lastTriggeredBeat = -1; };
+
+  const slYaw = document.getElementById('slYaw'), slDist = document.getElementById('slDist');
+  const valYaw = document.getElementById('valYaw'), valDist = document.getElementById('valDist');
+  slYaw.oninput = () => { orbitYaw = parseFloat(slYaw.value); valYaw.textContent = Math.round(orbitYaw) + '°'; };
+  slDist.oninput = () => { orbitDist = parseFloat(slDist.value); valDist.textContent = Math.round(orbitDist); };
+  document.getElementById('btnResetOrbit').onclick = () => { orbitYaw = 0; orbitPitch = 0.08; orbitDist = 310; slYaw.value = 0; slDist.value = 310; valYaw.textContent = '0°'; valDist.textContent = '310'; };
+
+  // Canvas drag to orbit 3D
+  canvas.addEventListener('pointerdown', (e) => {
+    if (appMode !== 'sandbox') setAppMode('sandbox');
+    dragging = true; dragX = e.clientX; dragY = e.clientY; canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    orbitYaw = ((orbitYaw + (e.clientX - dragX) * 0.7 + 540) % 360) - 180;
+    orbitPitch = clamp(orbitPitch + (e.clientY - dragY) * 0.008, -0.35, 0.55);
+    dragX = e.clientX; dragY = e.clientY;
+    slYaw.value = Math.round(orbitYaw); valYaw.textContent = Math.round(orbitYaw) + '°';
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+  canvas.addEventListener('wheel', (e) => {
+    if (appMode !== 'sandbox') return;
+    e.preventDefault();
+    orbitDist = clamp(orbitDist + e.deltaY * 0.25, 185, 540);
+    slDist.value = Math.round(orbitDist); valDist.textContent = Math.round(orbitDist);
+  }, { passive: false });
+
+  // WebM Recorder
+  let recorder = null, recChunks = [];
+  btnRecord.onclick = () => {
+    if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+    if (!canvas.captureStream || typeof MediaRecorder === 'undefined') { alert('当前环境不支持浏览器直接录制，请直接使用已渲染好的 MP4 文件。'); return; }
+    recChunks = [];
+    const stream = canvas.captureStream(30);
+    recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm' });
+    recorder.ondataavailable = (e) => { if (e.data.size > 0) recChunks.push(e.data); };
+    recorder.onstop = () => {
+      recBadge.classList.add('hidden'); btnRecord.textContent = '⏺ 导出 WebM';
+      const blob = new Blob(recChunks, { type: 'video/webm' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'stickman-3d-short.webm'; a.click();
+    };
+    storyT = 0; lastTriggeredBeat = -1; playing = true; btnPlay.textContent = '⏸ 暂停';
+    recorder.start();
+    recBadge.classList.remove('hidden'); btnRecord.textContent = '⏹ 停止导出';
+  };
+
+  // Main Animation Loop
+  let sandboxClock = 0;
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (appMode === 'story') {
+      if (playing) {
+        storyT += dt;
+        if (storyT >= TIMELINE.totalDuration) {
+          storyT = 0; lastTriggeredBeat = -1;
+          if (recorder && recorder.state === 'recording') recorder.stop();
+        }
+      }
+      scrubber.value = storyT.toFixed(3);
+      timeCur.textContent = storyT.toFixed(1).padStart(4, '0') + 's';
+      renderFrame(storyT);
+    } else {
+      sandboxClock += dt;
+      renderFrame(sandboxClock);
+    }
+    requestAnimationFrame(tick);
+  }
+  btnPlay.textContent = '⏸ 暂停';
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

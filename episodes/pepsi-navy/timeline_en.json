@@ -1,0 +1,147 @@
+{
+  "fps": 30,
+  "width": 720,
+  "height": 1280,
+  "totalDuration": 35.369,
+  "voice": "en-US-AndrewMultilingualNeural",
+  "beats": [
+    {
+      "id": "beat1",
+      "text": "In 1989, a soda company accidentally became the sixth largest navy on Earth!",
+      "start": 0.25,
+      "end": 5.817,
+      "duration": 5.567,
+      "cues": [
+        {
+          "text": "In 1989, a soda company",
+          "highlight": "soda company",
+          "start": 0.25,
+          "end": 2.755,
+          "zh": "1989年，一家卖汽水的公司"
+        },
+        {
+          "text": "became the 6th largest NAVY!",
+          "highlight": "NAVY!",
+          "start": 2.755,
+          "end": 5.817,
+          "zh": "竟然成了世界第六大海军！"
+        }
+      ]
+    },
+    {
+      "id": "beat2",
+      "text": "Soviet citizens were obsessed with Pepsi. The problem? They had zero US dollars to pay for it!",
+      "start": 5.957,
+      "end": 11.339,
+      "duration": 5.382,
+      "cues": [
+        {
+          "text": "Soviets were obsessed with Pepsi",
+          "highlight": "Pepsi",
+          "start": 5.957,
+          "end": 8.54,
+          "zh": "苏联人当时狂爱喝百事可乐"
+        },
+        {
+          "text": "but had ZERO US dollars!",
+          "highlight": "ZERO",
+          "start": 8.54,
+          "end": 11.339,
+          "zh": "但手里根本没有美元付账！"
+        }
+      ]
+    },
+    {
+      "id": "beat3",
+      "text": "So Soviet generals slammed a wild deal on the table: no cash? Take our warships instead!",
+      "start": 11.479,
+      "end": 17.504,
+      "duration": 6.025,
+      "cues": [
+        {
+          "text": "Soviet generals made a deal:",
+          "highlight": "generals",
+          "start": 11.479,
+          "end": 14.25,
+          "zh": "于是苏联大佬拍板提出交易："
+        },
+        {
+          "text": "No cash? Take our WARSHIPS!",
+          "highlight": "WARSHIPS!",
+          "start": 14.25,
+          "end": 17.504,
+          "zh": "没现金？直接拿军舰抵债！"
+        }
+      ]
+    },
+    {
+      "id": "beat4",
+      "text": "Seventeen submarines, a cruiser, and a destroyer... all traded straight for cola syrup!",
+      "start": 17.644,
+      "end": 23.008,
+      "duration": 5.363,
+      "cues": [
+        {
+          "text": "17 submarines + warships",
+          "highlight": "17 submarines",
+          "start": 17.644,
+          "end": 20.433,
+          "zh": "17艘潜艇外加巡洋舰和驱逐舰"
+        },
+        {
+          "text": "traded straight for COLA SYRUP!",
+          "highlight": "COLA SYRUP!",
+          "start": 20.433,
+          "end": 23.008,
+          "zh": "打包全换成了百事可乐糖浆！"
+        }
+      ]
+    },
+    {
+      "id": "beat5",
+      "text": "The White House panicked! But Pepsi's CEO just laughed: we're disarming them faster than you are!",
+      "start": 23.148,
+      "end": 28.568,
+      "duration": 5.42,
+      "cues": [
+        {
+          "text": "The White House panicked!",
+          "highlight": "panicked!",
+          "start": 23.148,
+          "end": 25.099,
+          "zh": "消息一出白宫直接慌了神！"
+        },
+        {
+          "text": "Pepsi: We disarm FASTER than you!",
+          "highlight": "FASTER",
+          "start": 25.099,
+          "end": 28.568,
+          "zh": "百事总裁笑称：我们裁军比你们快！"
+        }
+      ]
+    },
+    {
+      "id": "beat6",
+      "text": "Too bad the soda fleet never fired a single shot. Pepsi just sold the whole navy for scrap metal!",
+      "start": 28.708,
+      "end": 34.329,
+      "duration": 5.621,
+      "cues": [
+        {
+          "text": "The soda fleet never fought...",
+          "highlight": "soda fleet",
+          "start": 28.708,
+          "end": 31.406,
+          "zh": "可惜这支汽水舰队从未打过一仗……"
+        },
+        {
+          "text": "Pepsi sold it for SCRAP METAL!",
+          "highlight": "SCRAP METAL!",
+          "start": 31.406,
+          "end": 34.329,
+          "zh": "最后被百事全当废铁卖了换钱！"
+        }
+      ]
+    }
+  ]
+}
