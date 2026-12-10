@@ -58,19 +58,25 @@
           <div id="recBadge" class="hidden absolute top-2 right-2 px-2 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white animate-pulse">
             ● REC
           </div>
+          <button id="unlockAudioBtn" class="absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-400 text-slate-950 shadow-lg hover:bg-amber-300 transition whitespace-nowrap">
+            🔊 点击开启 AI 旁白对白
+          </button>
         </div>
 
         <!-- Transport Bar (Story Mode) -->
         <div id="storyTransport" class="w-full max-w-[330px] space-y-2">
-          <div class="flex items-center gap-2">
-            <button id="btnPlay" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnPlay" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
               ▶ 播放
             </button>
-            <button id="btnSound" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">
-              🔊 音效开
+            <button id="btnSound" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+              🔊 声音开
             </button>
-            <button id="btnRecord" class="ml-auto px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] hover:bg-[var(--secondary)] transition">
-              ⏺ 导出 WebM
+            <button id="btnVoiceLang" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+              🎙 中文配音
+            </button>
+            <button id="btnRecord" class="ml-auto px-2 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] hover:bg-[var(--secondary)] transition">
+              ⏺ 导出
             </button>
           </div>
           <div class="flex items-center gap-2 text-xs font-mono tabular-nums text-[var(--muted-foreground)]">
@@ -657,19 +663,52 @@
   const TIMELINE = {
     totalDuration: 29.277,
     beats: [
-      { id: 'beat1', label: '1. 钩子 · 卖掉铁塔', start: 0.25, end: 4.432, duration: 4.182, cues: [{ text: '1925年，有个狠人', highlight: '狠人', start: 0.25, end: 2.09 }, { text: '居然把埃菲尔铁塔卖了！', highlight: '埃菲尔铁塔', start: 2.09, end: 4.43 }] },
-      { id: 'beat2', label: '2. 布局 · 伪造公文', start: 4.592, end: 8.716, duration: 4.124, cues: [{ text: '他伪造政府红头文件', highlight: '红头文件', start: 4.59, end: 6.57 }, { text: '约来巴黎最大废铁老板', highlight: '废铁老板', start: 6.57, end: 8.72 }] },
-      { id: 'beat3', label: '3. 忽悠 · 秘密拆迁', start: 8.876, end: 13.50, duration: 4.624, cues: [{ text: '铁塔年久失修', highlight: '年久失修', start: 8.88, end: 10.45 }, { text: '政府决定秘密拆掉', highlight: '秘密拆掉', start: 10.45, end: 12.02 }, { text: '按斤卖废铁！', highlight: '按斤卖废铁', start: 12.02, end: 13.50 }] },
-      { id: 'beat4', label: '4. 成交 · 现金拍桌', start: 13.66, end: 18.723, duration: 5.063, cues: [{ text: '老板一听：七千吨顶级钢铁？', highlight: '七千吨', start: 13.66, end: 16.19 }, { text: '当场掏出巨款现金抢购！', highlight: '巨款现金', start: 16.19, end: 18.72 }] },
-      { id: 'beat5', label: '5. 跑路 · 不敢报警', start: 18.883, end: 23.771, duration: 4.888, cues: [{ text: '骗子卷钱光速跑路', highlight: '光速跑路', start: 18.88, end: 21.03 }, { text: '老板太丢人，根本不敢报警！', highlight: '不敢报警', start: 21.03, end: 23.77 }] },
-      { id: 'beat6', label: '6. 反转 · 卖了两次', start: 23.931, end: 28.167, duration: 4.236, cues: [{ text: '最离谱的是，一个月后他又回来', highlight: '又回来', start: 23.93, end: 26.13 }, { text: '把铁塔再卖了一次！', highlight: '再卖了一次', start: 26.13, end: 28.17 }] }
+      { id: 'beat1', label: '1. 钩子 · 卖掉铁塔', start: 0.25, end: 4.432, duration: 4.182, cues: [{ text: '1925年，有个狠人', highlight: '狠人', en: 'In 1925, one bold conman', enHl: 'conman', start: 0.25, end: 2.09 }, { text: '居然把埃菲尔铁塔卖了！', highlight: '埃菲尔铁塔', en: 'actually SOLD the Eiffel Tower!', enHl: 'SOLD', start: 2.09, end: 4.43 }] },
+      { id: 'beat2', label: '2. 布局 · 伪造公文', start: 4.592, end: 8.716, duration: 4.124, cues: [{ text: '他伪造政府红头文件', highlight: '红头文件', en: 'He forged official papers', enHl: 'forged', start: 4.59, end: 6.57 }, { text: '约来巴黎最大废铁老板', highlight: '废铁老板', en: 'and invited scrap metal dealers', enHl: 'scrap metal', start: 6.57, end: 8.72 }] },
+      { id: 'beat3', label: '3. 忽悠 · 秘密拆迁', start: 8.876, end: 13.50, duration: 4.624, cues: [{ text: '铁塔年久失修', highlight: '年久失修', en: 'The tower was rusting away', enHl: 'rusting', start: 8.88, end: 10.45 }, { text: '政府决定秘密拆掉', highlight: '秘密拆掉', en: 'city secretly selling it', enHl: 'secretly', start: 10.45, end: 12.02 }, { text: '按斤卖废铁！', highlight: '按斤卖废铁', en: 'straight for SCRAP!', enHl: 'SCRAP!', start: 12.02, end: 13.50 }] },
+      { id: 'beat4', label: '4. 成交 · 现金拍桌', start: 13.66, end: 18.723, duration: 5.063, cues: [{ text: '老板一听：七千吨顶级钢铁？', highlight: '七千吨', en: '7,000 tons of steel?!', enHl: '7,000 tons', start: 13.66, end: 16.19 }, { text: '当场掏出巨款现金抢购！', highlight: '巨款现金', en: 'Slammed down a briefcase of CASH!', enHl: 'CASH!', start: 16.19, end: 18.72 }] },
+      { id: 'beat5', label: '5. 跑路 · 不敢报警', start: 18.883, end: 23.771, duration: 4.888, cues: [{ text: '骗子卷钱光速跑路', highlight: '光速跑路', en: 'He vanished with the money', enHl: 'vanished', start: 18.88, end: 21.03 }, { text: '老板太丢人，根本不敢报警！', highlight: '不敢报警', en: 'Too embarrassed to call POLICE!', enHl: 'POLICE!', start: 21.03, end: 23.77 }] },
+      { id: 'beat6', label: '6. 反转 · 卖了两次', start: 23.931, end: 28.167, duration: 4.236, cues: [{ text: '最离谱的是，一个月后他又回来', highlight: '又回来', en: 'One month later he came back', enHl: 'came back', start: 23.93, end: 26.13 }, { text: '把铁塔再卖了一次！', highlight: '再卖了一次', en: 'and SOLD it a SECOND time!', enHl: 'SECOND time!', start: 26.13, end: 28.17 }] }
     ]
   };
 
-  // === Web Audio Procedural SFX ===
+  // === Real Neural Voiceover Audio + Web Audio Procedural SFX ===
   let audioCtx = null;
   let soundOn = true;
+  let voiceLang = 'zh'; // 'zh' | 'en'
+  let audioUnlocked = false;
   let lastTriggeredBeat = -1;
+
+  const voiceTracks = {
+    zh: new Audio('web-audio/eiffel_zh.mp3'),
+    en: new Audio('web-audio/eiffel_en.mp3')
+  };
+  voiceTracks.zh.preload = 'auto';
+  voiceTracks.en.preload = 'auto';
+
+  function getActiveVoice() { return voiceTracks[voiceLang]; }
+  function pauseAllVoices() {
+    voiceTracks.zh.pause();
+    voiceTracks.en.pause();
+  }
+  function unlockAndSyncVoice(forceSeek = false) {
+    ensureAudio();
+    const el = getActiveVoice();
+    const other = voiceTracks[voiceLang === 'zh' ? 'en' : 'zh'];
+    other.pause();
+    if (!soundOn || !playing || appMode !== 'story') { el.pause(); return; }
+    if (forceSeek || Math.abs((el.currentTime || 0) - storyT) > 0.28) {
+      try { el.currentTime = clamp(storyT, 0, TIMELINE.totalDuration - 0.05); } catch {}
+    }
+    const p = el.play();
+    if (p && p.then) {
+      p.then(() => {
+        audioUnlocked = true;
+        const btn = document.getElementById('unlockAudioBtn');
+        if (btn) btn.classList.add('hidden');
+      }).catch(() => {});
+    }
+  }
   function ensureAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -884,19 +923,28 @@
       ctx.restore();
     }
     if (showCaptions && state.activeCue) {
-      const cue = state.activeCue, fs = Math.round(W * 0.068), by = Math.round(H * 0.745);
-      ctx.save(); ctx.font = `900 ${fs}px "Microsoft YaHei", "SimHei", sans-serif`; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-      let segs = [{ str: cue.text, color: '#FFFFFF' }];
-      if (cue.highlight && cue.text.includes(cue.highlight)) {
-        const idx = cue.text.indexOf(cue.highlight);
-        segs = [{ str: cue.text.slice(0, idx), color: '#FFFFFF' }, { str: cue.highlight, color: '#FFE14D' }, { str: cue.text.slice(idx + cue.highlight.length), color: '#FFFFFF' }].filter((s) => s.str);
+      const cue = state.activeCue;
+      const drawLine = (text, hl, fs, yPos, fontFam, isSecondary = false) => {
+        ctx.save(); ctx.font = `900 ${fs}px ${fontFam}`; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        let segs = [{ str: text, color: '#FFFFFF' }];
+        if (!isSecondary && hl && text.includes(hl)) {
+          const idx = text.indexOf(hl);
+          segs = [{ str: text.slice(0, idx), color: '#FFFFFF' }, { str: hl, color: '#FFE14D' }, { str: text.slice(idx + hl.length), color: '#FFFFFF' }].filter((s) => s.str);
+        }
+        const totalW = segs.reduce((a, s) => a + ctx.measureText(s.str).width, 0);
+        const sx = totalW > W - 44 ? (W - 44) / totalW : 1;
+        ctx.translate(W * 0.5, yPos); ctx.scale(sx, 1);
+        let x = -totalW * 0.5; ctx.textAlign = 'left';
+        for (const s of segs) { ctx.strokeStyle = '#171319'; ctx.lineWidth = Math.max(6, fs * 0.22); ctx.strokeText(s.str, x, 0); ctx.fillStyle = s.color; ctx.fillText(s.str, x, 0); x += ctx.measureText(s.str).width; }
+        ctx.restore();
+      };
+      const baseFs = Math.round(W * 0.068);
+      if (voiceLang === 'en' && cue.en) {
+        drawLine(cue.en, cue.enHl, baseFs, Math.round(H * 0.725), '"Arial Black", Impact, sans-serif', false);
+        drawLine(cue.text, '', Math.max(16, baseFs - 4), Math.round(H * 0.725) + Math.round(baseFs * 1.26), '"Microsoft YaHei", "SimHei", sans-serif', true);
+      } else {
+        drawLine(cue.text, cue.highlight, baseFs, Math.round(H * 0.745), '"Microsoft YaHei", "SimHei", sans-serif', false);
       }
-      const totalW = segs.reduce((a, s) => a + ctx.measureText(s.str).width, 0);
-      const sx = totalW > W - 48 ? (W - 48) / totalW : 1;
-      ctx.translate(W * 0.5, by); ctx.scale(sx, 1);
-      let x = -totalW * 0.5; ctx.textAlign = 'left';
-      for (const s of segs) { ctx.strokeStyle = '#171319'; ctx.lineWidth = Math.max(7, fs * 0.22); ctx.strokeText(s.str, x, 0); ctx.fillStyle = s.color; ctx.fillText(s.str, x, 0); x += ctx.measureText(s.str).width; }
-      ctx.restore();
     }
     if (appMode === 'story' && playing && state.beatIdx !== lastTriggeredBeat) {
       lastTriggeredBeat = state.beatIdx;
@@ -918,7 +966,7 @@
     const btn = document.createElement('button');
     btn.className = 'beat-pill text-left px-2.5 py-2 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition';
     btn.innerHTML = `<div class="font-semibold">${b.label}</div><div class="text-[var(--muted-foreground)] truncate mt-0.5">${b.cues.map(c => c.text).join(' ')}</div>`;
-    btn.onclick = () => { storyT = b.start + 0.05; lastTriggeredBeat = -1; playing = true; btnPlay.textContent = '⏸ 暂停'; playWhoosh(); };
+    btn.onclick = () => { storyT = b.start + 0.05; lastTriggeredBeat = -1; playing = true; btnPlay.textContent = '⏸ 暂停'; unlockAndSyncVoice(true); playWhoosh(); };
     beatButtons.appendChild(btn);
   });
 
@@ -963,10 +1011,13 @@
   function setAppMode(m) {
     appMode = m;
     const isStory = m === 'story';
+    if (!isStory) pauseAllVoices(); else if (playing && soundOn && audioUnlocked) unlockAndSyncVoice(true);
     document.getElementById('panelStory').classList.toggle('hidden', !isStory);
     document.getElementById('storyTransport').classList.toggle('hidden', !isStory);
     document.getElementById('panelSandbox').classList.toggle('hidden', isStory);
     document.getElementById('orbitHint').classList.toggle('hidden', isStory);
+    const ub = document.getElementById('unlockAudioBtn');
+    if (ub) ub.classList.toggle('hidden', !isStory || audioUnlocked);
     document.getElementById('btnModeStory').className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition ' + (isStory ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)]');
     document.getElementById('btnModeSandbox').className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition ' + (!isStory ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)]');
   }
@@ -983,9 +1034,25 @@
   document.getElementById('btnStyleB6').onclick = () => setStyle('b6');
   document.getElementById('chkCaptions').onchange = (e) => { showCaptions = e.target.checked; };
 
-  btnPlay.onclick = () => { playing = !playing; btnPlay.textContent = playing ? '⏸ 暂停' : '▶ 播放'; if (playing) ensureAudio(); };
-  btnSound.onclick = () => { soundOn = !soundOn; btnSound.textContent = soundOn ? '🔊 音效开' : '🔇 静音'; };
-  scrubber.oninput = (e) => { storyT = parseFloat(e.target.value); lastTriggeredBeat = -1; };
+  const btnVoiceLang = document.getElementById('btnVoiceLang');
+  const unlockAudioBtn = document.getElementById('unlockAudioBtn');
+  unlockAudioBtn.onclick = (e) => { e.stopPropagation(); playing = true; btnPlay.textContent = '⏸ 暂停'; unlockAndSyncVoice(true); };
+  btnPlay.onclick = () => {
+    playing = !playing;
+    btnPlay.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+    if (playing) unlockAndSyncVoice(true); else pauseAllVoices();
+  };
+  btnSound.onclick = () => {
+    soundOn = !soundOn;
+    btnSound.textContent = soundOn ? '🔊 声音开' : '🔇 静音';
+    if (soundOn) unlockAndSyncVoice(true); else pauseAllVoices();
+  };
+  btnVoiceLang.onclick = () => {
+    voiceLang = voiceLang === 'zh' ? 'en' : 'zh';
+    btnVoiceLang.textContent = voiceLang === 'zh' ? '🎙 中文配音' : '🎙 英文配音';
+    unlockAndSyncVoice(true);
+  };
+  scrubber.oninput = (e) => { storyT = parseFloat(e.target.value); lastTriggeredBeat = -1; if (audioUnlocked) unlockAndSyncVoice(true); };
 
   const slYaw = document.getElementById('slYaw'), slDist = document.getElementById('slDist');
   const valYaw = document.getElementById('valYaw'), valDist = document.getElementById('valDist');
@@ -1039,9 +1106,15 @@
     lastTs = now;
     if (appMode === 'story') {
       if (playing) {
-        storyT += dt;
+        const activeV = getActiveVoice();
+        if (audioUnlocked && soundOn && !activeV.paused && !isNaN(activeV.currentTime)) {
+          storyT = activeV.currentTime;
+        } else {
+          storyT += dt;
+        }
         if (storyT >= TIMELINE.totalDuration) {
           storyT = 0; lastTriggeredBeat = -1;
+          if (audioUnlocked && soundOn) unlockAndSyncVoice(true);
           if (recorder && recorder.state === 'recording') recorder.stop();
         }
       }
